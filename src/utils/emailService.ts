@@ -99,7 +99,7 @@ export async function generateTicketImageBlob(
 
   const canvas = document.createElement('canvas');
   const W = 800;
-  const H = 1040;
+  const H = 1140;
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
@@ -366,6 +366,17 @@ export async function generateTicketImageBlob(
       '🛁 Jacuzzi, velas y muchos besos',
       true
     );
+
+    drawItineraryCard(
+      'Dress',
+      '#682832',
+      '#F7EAE4',
+      '#F1B5B8',
+      '#682832',
+      'Requisitos & Código de Vestimenta',
+      'Ganas de relajarse ✨',
+      '👗 Código de vestimenta: Ropa sexy y cómoda'
+    );
   } else {
     drawItineraryCard(
       'Dom 13',
@@ -387,6 +398,17 @@ export async function generateTicketImageBlob(
       'Lugar elegido para ir a comer',
       `🍽️ ${booking.restaurantPlace}`,
       'Brindis, platillos deliciosos y postre juntos'
+    );
+
+    drawItineraryCard(
+      'Dress',
+      '#682832',
+      '#F7EAE4',
+      '#F1B5B8',
+      '#682832',
+      'Requisitos & Código de Vestimenta',
+      'Ganas de divertirse ✨',
+      '👗 Código de vestimenta: Ropa elegante para la cena'
     );
   }
 
@@ -531,9 +553,13 @@ export async function sendBookingEmails(
     fields.Sabado_12_Manicure = `Cita de Manicure a las ${booking.saturday12ManicureTime}`;
     fields.Domingo_13_Tarde_Relajante =
       'Tarde relajante: Jacuzzi, velas y muchos besos';
+    fields.Requisitos = 'Ganas de relajarse';
+    fields.Codigo_de_Vestimenta = 'Ropa sexy y comoda';
   } else {
     fields.Fecha_y_Hora_Velada = 'Domingo 13 a las 3:00 de la tarde';
     fields.Restaurante_Elegido = booking.restaurantPlace;
+    fields.Requisitos = 'Ganas de divertirse';
+    fields.Codigo_de_Vestimenta = 'Ropa elegante para la cena';
   }
 
   fields.Deseo_o_Algo_Especial =

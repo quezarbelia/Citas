@@ -16,6 +16,8 @@ import {
   Stars,
   Bath,
   Download,
+  Shirt,
+  Smile,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
@@ -484,6 +486,24 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                         </p>
                       </div>
                     </div>
+
+                    {/* Requisitos y Código de Vestimenta: Consentida */}
+                    <div className="p-4 rounded-2xl bg-[#F7EAE4] border-2 border-[var(--theme-secondary)] flex items-start gap-3.5">
+                      <div className="w-10 h-10 rounded-xl bg-[var(--theme-primary)] text-[#FFFDF9] flex items-center justify-center shrink-0">
+                        <Shirt className="w-5 h-5 text-[#E9C46A]" />
+                      </div>
+                      <div className="flex-1 space-y-1">
+                        <span className="text-[10px] uppercase tracking-wider font-bold text-[var(--theme-primary)] block">
+                          Requisitos & Código de Vestimenta
+                        </span>
+                        <p className="text-xs sm:text-sm text-[#2E1A1E]">
+                          <strong>Requisitos:</strong> Ganas de relajarse ✨
+                        </p>
+                        <p className="text-xs sm:text-sm text-[#2E1A1E]">
+                          <strong>Código de vestimenta:</strong> Ropa sexy y cómoda 👗
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -514,6 +534,24 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                         <h3 className="font-serif font-bold text-base sm:text-lg text-[#2E1A1E]">
                           🍽️ {booking.restaurantPlace}
                         </h3>
+                      </div>
+                    </div>
+
+                    {/* Requisitos y Código de Vestimenta: Velada */}
+                    <div className="p-4 rounded-2xl bg-[#F7EAE4] border-2 border-[var(--theme-secondary)] flex items-start gap-3.5">
+                      <div className="w-10 h-10 rounded-xl bg-[var(--theme-primary)] text-[#FFFDF9] flex items-center justify-center shrink-0">
+                        <Shirt className="w-5 h-5 text-[#E9C46A]" />
+                      </div>
+                      <div className="flex-1 space-y-1">
+                        <span className="text-[10px] uppercase tracking-wider font-bold text-[var(--theme-primary)] block">
+                          Requisitos & Código de Vestimenta
+                        </span>
+                        <p className="text-xs sm:text-sm text-[#2E1A1E]">
+                          <strong>Requisitos:</strong> Ganas de divertirse ✨
+                        </p>
+                        <p className="text-xs sm:text-sm text-[#2E1A1E]">
+                          <strong>Código de vestimenta:</strong> Ropa elegante para la cena 👗
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -975,6 +1013,37 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                   </div>
                 </div>
               </div>
+
+              {/* REQUISITOS & CÓDIGO DE VESTIMENTA BANNER (PAQUETE CONSENTIDA) */}
+              <div className="max-w-3xl mx-auto rounded-[2rem] bg-[#FFFDF9] border-2 border-[var(--theme-secondary)] p-5 sm:p-6 shadow-md grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-3.5 rounded-2xl bg-[#FAF5EC] border border-[#E6D7C8] flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-2xl bg-[var(--theme-surface)] text-[var(--theme-primary)] flex items-center justify-center shrink-0 border border-[var(--theme-secondary)]">
+                    <Smile className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase tracking-widest font-bold text-[var(--theme-primary)] block">
+                      Requisitos
+                    </span>
+                    <h4 className="font-serif font-bold text-sm sm:text-base text-[#2E1A1E]">
+                      Ganas de relajarse ✨
+                    </h4>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-[#FAF5EC] border border-[#E6D7C8] flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-2xl bg-[var(--theme-primary)] text-[#FFFDF9] flex items-center justify-center shrink-0">
+                    <Shirt className="w-5 h-5 text-[#E9C46A]" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase tracking-widest font-bold text-[var(--theme-primary)] block">
+                      Código de Vestimenta
+                    </span>
+                    <h4 className="font-serif font-bold text-sm sm:text-base text-[#2E1A1E]">
+                      Ropa sexy y cómoda 👗
+                    </h4>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 
@@ -1102,6 +1171,37 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                     </div>
                   );
                 })}
+              </div>
+
+              {/* REQUISITOS & CÓDIGO DE VESTIMENTA BANNER (PAQUETE VELADA) */}
+              <div className="max-w-3xl mx-auto rounded-[2rem] bg-[#FFFDF9] border-2 border-[#B2CBB3] p-5 sm:p-6 shadow-md grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-3.5 rounded-2xl bg-[#EDF3EC]/60 border border-[#B2CBB3] flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-2xl bg-[#48634E] text-[#FFFDF9] flex items-center justify-center shrink-0">
+                    <Smile className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase tracking-widest font-bold text-[#48634E] block">
+                      Requisitos
+                    </span>
+                    <h4 className="font-serif font-bold text-sm sm:text-base text-[#2E1A1E]">
+                      Ganas de divertirse ✨
+                    </h4>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-[#EDF3EC]/60 border border-[#B2CBB3] flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-2xl bg-[var(--theme-primary)] text-[#FFFDF9] flex items-center justify-center shrink-0">
+                    <Shirt className="w-5 h-5 text-[#E9C46A]" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase tracking-widest font-bold text-[var(--theme-primary)] block">
+                      Código de Vestimenta
+                    </span>
+                    <h4 className="font-serif font-bold text-sm sm:text-base text-[#2E1A1E]">
+                      Ropa elegante para la cena 👗
+                    </h4>
+                  </div>
+                </div>
               </div>
             </div>
           )}
