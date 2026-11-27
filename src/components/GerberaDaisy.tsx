@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 
 interface GerberaDaisyProps {
   isBloomed?: boolean;
@@ -9,536 +9,421 @@ interface GerberaDaisyProps {
   interactiveSparks?: boolean;
 }
 
-interface SparkleParticle {
+interface FloatingHeart {
   id: number;
   x: number;
   y: number;
   color: string;
+  symbol: string;
+  dx: number;
 }
+
+const LOVE_WHISPERS = [
+  'Te amo ♥',
+  'Feliz cumpleaños ✨',
+  'Mi niña hermosa 🌸',
+  'Siempre juntos ♥',
+  'Para ti, mi amor ✨',
+];
 
 export const GerberaDaisy: React.FC<GerberaDaisyProps> = ({
   isBloomed = true,
   bloomProgress,
   onTap,
-  className = 'w-72 h-72',
+  className = 'w-64 h-64',
   showStem = true,
   interactiveSparks = true,
 }) => {
-  // Normalize progress (0 to 1) - default fully bloomed
-  const progress = bloomProgress !== undefined ? Math.max(0, Math.min(1, bloomProgress)) : (isBloomed ? 1 : 0.08);
+  const baseProgress =
+    bloomProgress !== undefined
+      ? Math.max(0, Math.min(1, bloomProgress))
+      : isBloomed
+      ? 1
+      : 0.15;
 
-  const [sparkles, setSparkles] = useState<SparkleParticle[]>([]);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  const [pulseWave, setPulseWave] = useState(false);
+  // Interactive state: tapping makes the flower spin, bloom-pulse, and release floating hearts + whisper
+  const [tapCount, setTapCount] = useState(0);
+  const [isDancing, setIsDancing] = useState(false);
+  const [spinAngle, setSpinAngle] = useState(0);
+  const [floatingHearts, setFloatingHearts] = useState<FloatingHeart[]>([]);
+  const [whisperText, setWhisperText] = useState<string | null>(null);
+  const [breathPhase, setBreathPhase] = useState(0);
 
-  // Ambient floating pollen / firefly particles around the Gerbera
-  const ambientFireflies = useMemo(
-    () => [
-      { id: 1, left: '12%', top: '18%', size: 6, delay: '0s', color: '#F5D061' },
-      { id: 2, left: '84%', top: '22%', size: 7, delay: '0.8s', color: '#F2AEBC' },
-      { id: 3, left: '18%', top: '66%', size: 5, delay: '1.6s', color: '#FFF2F4' },
-      { id: 4, left: '80%', top: '62%', size: 6.5, delay: '2.3s', color: '#F5D061' },
-      { id: 5, left: '48%', top: '6%', size: 5.5, delay: '1.2s', color: '#F2AEBC' },
-      { id: 6, left: '8%', top: '42%', size: 5, delay: '2.9s', color: '#D4AF37' },
-      { id: 7, left: '89%', top: '44%', size: 5.5, delay: '0.4s', color: '#FFF7F9' },
-    ],
+  // Continuous gentle breathing + petal wave animation loop
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setBreathPhase((p) => (p + 1) % 360);
+    }, 60);
+    return () => clearInterval(interval);
+  }, []);
+
+  // 16 outer minimalist sculpted petals
+  const outerPetals = useMemo(
+    () => Array.from({ length: 16 }, (_, i) => (i * 360) / 16),
+    []
+  );
+  // 16 middle blush petals interleaved
+  const innerPetals = useMemo(
+    () => Array.from({ length: 16 }, (_, i) => (i * 360) / 16 + 11.25),
+    []
+  );
+  // 12 core cream petals
+  const collarPetals = useMemo(
+    () => Array.from({ length: 12 }, (_, i) => (i * 360) / 12 + 15),
+    []
+  );
+  // 12 golden pollen dots
+  const pollenDots = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, i) => {
+        const rad = ((i * 360) / 12) * (Math.PI / 180);
+        return {
+          id: i,
+          cx: Math.cos(rad) * 19,
+          cy: Math.sin(rad) * 19,
+        };
+      }),
     []
   );
 
-  // 28 outer ray petals radiating in full circle for ultra-rich flower density
-  const outerPetalAngles = useMemo(() => Array.from({ length: 28 }, (_, i) => (i * 360) / 28), []);
-  // 22 middle layer petals interleaved
-  const midPetalAngles = useMemo(() => Array.from({ length: 22 }, (_, i) => (i * 360) / 22 + 8), []);
-  // 18 inner collar petals (trans florets)
-  const innerPetalAngles = useMemo(() => Array.from({ length: 18 }, (_, i) => (i * 360) / 18 + 10), []);
-  // 10 green calyx sepals (phyllaries) that protect the bud
-  const calyxAngles = useMemo(() => Array.from({ length: 10 }, (_, i) => (i * 360) / 10 + 18), []);
+  const handleInteraction = (
+    e: React.MouseEvent<HTMLDivElement> | React.TouchEvent<HTMLDivElement>
+  ) => {
+    e.stopPropagation();
+    const nextTap = tapCount + 1;
+    setTapCount(nextTap);
+    setSpinAngle((prev) => prev + 45);
+    setIsDancing(true);
+    setWhisperText(LOVE_WHISPERS[nextTap % LOVE_WHISPERS.length]);
 
-  // Fibonacci Golden Spiral Seeds for realistic botanical disc center
-  const discFlorets = useMemo(() => {
-    const goldenAngle = 2.399963; // radians
-    return Array.from({ length: 64 }, (_, i) => {
-      const idx = i + 1;
-      const radius = Math.sqrt(idx) * 2.75;
-      const angle = idx * goldenAngle;
-      return {
-        id: idx,
-        x: radius * Math.cos(angle),
-        y: radius * Math.sin(angle),
-        size: Math.max(1.1, 2.2 - (idx / 64) * 0.9),
-      };
-    });
-  }, []);
+    setTimeout(() => {
+      setIsDancing(false);
+    }, 700);
 
-  // Handle touch or click to create sparkles and trigger haptics
-  const handleClick = (e: React.MouseEvent<HTMLDivElement> | React.TouchEvent<HTMLDivElement>) => {
+    setTimeout(() => {
+      setWhisperText(null);
+    }, 1800);
+
     if (interactiveSparks) {
       const rect = e.currentTarget.getBoundingClientRect();
-      const clientX = 'touches' in e && e.touches[0] ? e.touches[0].clientX : ('clientX' in e ? e.clientX : rect.left + rect.width / 2);
-      const clientY = 'touches' in e && e.touches[0] ? e.touches[0].clientY : ('clientY' in e ? e.clientY : rect.top + rect.height / 2);
+      const clientX =
+        'touches' in e && e.touches[0]
+          ? e.touches[0].clientX
+          : 'clientX' in e
+          ? e.clientX
+          : rect.left + rect.width / 2;
+      const clientY =
+        'touches' in e && e.touches[0]
+          ? e.touches[0].clientY
+          : 'clientY' in e
+          ? e.clientY
+          : rect.top + rect.height / 2;
 
-      const sparkleColors = ['#F2AEBC', '#D4AF37', '#6C0820', '#FFFFFF', '#F2DCDB'];
+      const relX = clientX - rect.left;
+      const relY = clientY - rect.top;
+      const colors = ['#682832', '#F1B5B8', '#E9C46A', '#6E8B74'];
+      const symbols = ['♥', '✨', '🌸', '♥'];
 
-      const newSpark: SparkleParticle = {
-        id: Date.now() + Math.random(),
-        x: clientX - rect.left,
-        y: clientY - rect.top,
-        color: sparkleColors[Math.floor(Math.random() * sparkleColors.length)],
-      };
+      const burst: FloatingHeart[] = Array.from({ length: 4 }, (_, idx) => ({
+        id: Date.now() + Math.random() + idx,
+        x: relX + (idx - 1.5) * 16,
+        y: relY - 10,
+        color: colors[idx % colors.length],
+        symbol: symbols[idx % symbols.length],
+        dx: (idx - 1.5) * 18,
+      }));
 
-      setSparkles((prev) => [...prev.slice(-8), newSpark]);
-      setPulseWave(true);
-      setTimeout(() => setPulseWave(false), 700);
+      setFloatingHearts((prev) => [...prev.slice(-8), ...burst]);
       setTimeout(() => {
-        setSparkles((prev) => prev.filter((s) => s.id !== newSpark.id));
-      }, 950);
+        setFloatingHearts((prev) =>
+          prev.filter((h) => !burst.some((b) => b.id === h.id))
+        );
+      }, 1100);
     }
 
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
       try {
-        navigator.vibrate?.([20, 30]);
+        navigator.vibrate?.([20, 30, 20]);
       } catch {
-        // Fallback
+        // ignore
       }
     }
 
     onTap?.(e);
   };
 
-  // Subtle 3D tilt tracking for mobile touches
-  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (!e.touches[0]) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = ((e.touches[0].clientX - rect.left) / rect.width - 0.5) * 14;
-    const y = ((e.touches[0].clientY - rect.top) / rect.height - 0.5) * -14;
-    setTilt({ x, y });
-  };
-
-  const handleTouchEnd = () => {
-    setTilt({ x: 0, y: 0 });
-  };
-
-  // Petal dynamic calculations based on progress (0 to 1)
-  const outerScale = 0.25 + progress * 0.75;
-  const outerY = 32 * (1 - progress);
-  const outerPetalFoldAngle = (1 - progress) * 55;
-  const midScale = 0.28 + progress * 0.72;
-  const midY = 24 * (1 - progress);
-  const innerScale = 0.35 + progress * 0.65;
-  const centerScale = 0.42 + progress * 0.58;
-  const centerOpacity = 0.3 + progress * 0.7;
-  const pollenGlowOpacity = progress * 0.95;
+  // Breathing scale calculation
+  const breathScale = 1 + Math.sin((breathPhase * Math.PI) / 30) * 0.035;
+  const activeScale = isDancing ? 1.12 : breathScale;
+  const continuousRotation = (breathPhase * 0.25) % 360;
 
   return (
     <div
-      onClick={handleClick}
-      onTouchStart={handleClick}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
-      className={`relative flex items-center justify-center cursor-pointer select-none transition-transform duration-500 will-change-transform touch-manipulation ${className}`}
-      style={{
-        transform: `perspective(900px) rotateX(${tilt.y}deg) rotateY(${tilt.x}deg)`,
-      }}
-      title="Gerbera Rosa"
+      onClick={handleInteraction}
+      className={`relative flex items-center justify-center cursor-pointer select-none touch-manipulation group ${className}`}
+      title="Toca la Gerbera para verla florecer y girar"
     >
-      {/* Floating touch sparkles */}
-      {sparkles.map((s) => (
+      {/* Floating Romantic Whisper Pill on Tap */}
+      {whisperText && (
+        <div
+          key={`whisper-${tapCount}`}
+          className="absolute -top-3 left-1/2 -translate-x-1/2 z-40 px-3 py-1 rounded-full bg-[var(--theme-primary)] text-[#FFFDF9] text-[11px] font-bold shadow-lg border border-[#E9C46A] whitespace-nowrap animate-bounce pointer-events-none"
+        >
+          {whisperText}
+        </div>
+      )}
+
+      {/* Floating Hearts & Sparkles on Tap */}
+      {floatingHearts.map((h) => (
         <span
-          key={s.id}
-          className="absolute pointer-events-none rounded-full animate-ping z-30"
+          key={h.id}
+          className="absolute pointer-events-none z-30 font-bold text-sm transition-all duration-1000 ease-out animate-ping"
           style={{
-            left: s.x,
-            top: s.y,
-            width: '15px',
-            height: '15px',
-            backgroundColor: s.color,
-            boxShadow: `0 0 14px ${s.color}`,
+            left: h.x,
+            top: h.y - 24,
+            color: h.color,
+            transform: `translateX(${h.dx}px)`,
           }}
-        />
+        >
+          {h.symbol}
+        </span>
       ))}
 
-      {/* Romantic Aura behind the Flower */}
+      {/* Soft Clay Pulsing Aura Behind the Flower */}
       <div
-        className="absolute rounded-full pointer-events-none transition-all duration-700 blur-2xl -z-10 animate-sunburst"
+        className="absolute rounded-full pointer-events-none transition-all duration-700 -z-10"
         style={{
-          width: `${150 + progress * 140}px`,
-          height: `${150 + progress * 140}px`,
-          background: `radial-gradient(circle, var(--theme-secondary, #F2AEBC) 0%, var(--theme-primary, #6C0820) 65%, transparent 100%)`,
-          opacity: 0.35 + progress * 0.5,
-          transform: `scale(${0.9 + progress * 0.22})`,
+          width: isDancing ? '88%' : '74%',
+          height: isDancing ? '88%' : '74%',
+          background:
+            'radial-gradient(circle, var(--theme-secondary, #F1B5B8) 0%, var(--theme-surface, #F7EAE4) 60%, transparent 78%)',
+          filter: 'blur(12px)',
+          opacity: isDancing ? 0.95 : 0.65,
+          transform: `scale(${activeScale})`,
         }}
       />
 
-      {/* Expanding Luminous Halo Rings */}
+      {/* Expanding Ripple Ring on Tap */}
       <div
-        className="absolute rounded-full pointer-events-none border border-[var(--theme-secondary)]/50 -z-10 animate-aura-ring"
+        key={`ring-${tapCount}`}
+        className="absolute rounded-full pointer-events-none border-2 border-[var(--theme-primary)]/40 -z-10 animate-aura-ring"
         style={{
-          width: `${170 * progress}px`,
-          height: `${170 * progress}px`,
-        }}
-      />
-      <div
-        className="absolute rounded-full pointer-events-none border border-[var(--theme-primary)]/30 -z-10 animate-aura-ring"
-        style={{
-          width: `${195 * progress}px`,
-          height: `${195 * progress}px`,
-          animationDelay: '1.9s',
+          width: '72%',
+          height: '72%',
         }}
       />
 
-      {/* Ambient Floating Golden Pollen & Shimmer Particles */}
-      {ambientFireflies.map((f) => (
-        <span
-          key={`firefly-${f.id}`}
-          className="absolute rounded-full pointer-events-none animate-firefly z-20"
-          style={{
-            left: f.left,
-            top: f.top,
-            width: `${f.size}px`,
-            height: `${f.size}px`,
-            backgroundColor: f.color,
-            boxShadow: `0 0 10px ${f.color}, 0 0 18px ${f.color}`,
-            animationDelay: f.delay,
-          }}
-        />
-      ))}
-
+      {/* Minimalist Botanical Gerbera SVG */}
       <svg
-        className={`w-full h-full drop-shadow-2xl overflow-visible animate-flower-breathe transition-transform duration-500 ${
-          pulseWave ? 'scale-108' : ''
-        }`}
-        viewBox="0 0 320 350"
+        viewBox="0 0 280 310"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
+        className="w-full h-full overflow-visible drop-shadow-md transition-transform duration-500 ease-out"
+        style={{
+          transform: `scale(${activeScale})`,
+        }}
       >
-        <defs>
-          {/* Subtle Drop Shadow for 3D Petal Layering */}
-          <filter id="petalShadow" x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" floodColor="#000000" floodOpacity="0.28" />
-          </filter>
-
-          {/* Deep center shadow */}
-          <filter id="centerDiscGlow" x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="1" stdDeviation="4" floodColor="#F2AEBC" floodOpacity="0.55" />
-          </filter>
-
-          {/* Romantic Burgundy/Rose Theme Outer Petals */}
-          <linearGradient id="flowerOuterGrad" x1="0" y1="0" x2="0" y2="115" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FFF2F4" />
-            <stop offset="25%" stopColor="var(--theme-secondary, #F2AEBC)" />
-            <stop offset="75%" stopColor="var(--theme-primary, #6C0820)" />
-            <stop offset="100%" stopColor="#3E0412" />
-          </linearGradient>
-
-          {/* Mid Layer */}
-          <linearGradient id="flowerMidGrad" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FFF7F9" />
-            <stop offset="35%" stopColor="var(--theme-secondary, #F2AEBC)" />
-            <stop offset="85%" stopColor="var(--theme-primary, #6C0820)" />
-            <stop offset="100%" stopColor="#4A0516" />
-          </linearGradient>
-
-          {/* Inner Layer */}
-          <linearGradient id="flowerInnerGrad" x1="0" y1="0" x2="0" y2="60" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="var(--theme-surface, #F2DCDB)" />
-            <stop offset="50%" stopColor="var(--theme-secondary, #F2AEBC)" />
-            <stop offset="100%" stopColor="var(--theme-primary, #6C0820)" />
-          </linearGradient>
-
-          {/* Velvety Center Disc Eye: Wine Gerbera */}
-          <radialGradient id="flowerCenterDisc" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#190206" />
-            <stop offset="45%" stopColor="#35050F" />
-            <stop offset="75%" stopColor="#6C0820" />
-            <stop offset="90%" stopColor="#9E1432" />
-            <stop offset="100%" stopColor="#250309" />
-          </radialGradient>
-
-          {/* Pollen Ring */}
-          <radialGradient id="pollenRingGrad" cx="50%" cy="50%" r="50%">
-            <stop offset="60%" stopColor="#F5D061" />
-            <stop offset="85%" stopColor="#E2A62C" />
-            <stop offset="100%" stopColor="#6C0820" />
-          </radialGradient>
-
-          {/* Calyx green sepals */}
-          <linearGradient id="calyxSepalGrad" x1="0" y1="0" x2="0" y2="45" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#86AF86" />
-            <stop offset="50%" stopColor="#466E46" />
-            <stop offset="100%" stopColor="#264426" />
-          </linearGradient>
-
-          {/* Botanical Stem gradient */}
-          <linearGradient id="flowerStemGrad" x1="155" y1="145" x2="165" y2="340" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#6E966E" />
-            <stop offset="40%" stopColor="#497049" />
-            <stop offset="80%" stopColor="#2F4C2F" />
-            <stop offset="100%" stopColor="#1E331E" />
-          </linearGradient>
-
-          {/* Leaf Gradients with sunlight sheen */}
-          <linearGradient id="leafLeftGrad" x1="120" y1="215" x2="60" y2="295" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#8BB28B" />
-            <stop offset="45%" stopColor="#557C55" />
-            <stop offset="100%" stopColor="#2F4D2F" />
-          </linearGradient>
-          <linearGradient id="leafRightGrad" x1="200" y1="230" x2="255" y2="310" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#81A881" />
-            <stop offset="50%" stopColor="#4A704A" />
-            <stop offset="100%" stopColor="#2B462B" />
-          </linearGradient>
-        </defs>
-
-        {/* 1. BOTANICAL STEM & LEAVES */}
+        {/* 1. MINIMALIST SAGE STEM & LEAVES */}
         {showStem && (
-          <g className="animate-stem-sway origin-bottom">
-            {/* Natural curved stem with organic taper */}
+          <g className="animate-stem-sway">
+            {/* Clean arched stem */}
             <path
-              d="M160 148 C158 205 163 275 160 345"
-              stroke="url(#flowerStemGrad)"
-              strokeWidth="8"
+              d="M140 135 C139 190 142 242 140 296"
+              stroke="var(--theme-accent-dark, #48634E)"
+              strokeWidth="7"
               strokeLinecap="round"
             />
-            {/* Stem sunlight highlight ridge */}
             <path
-              d="M158.2 152 C156.4 205 161.2 275 158.2 345"
-              stroke="#B4DAB4"
-              strokeWidth="1.8"
+              d="M138.5 140 C137.5 190 140.5 242 138.5 294"
+              stroke="#B2CBB3"
+              strokeWidth="1.5"
               strokeLinecap="round"
-              opacity="0.6"
+              opacity="0.7"
             />
 
-            {/* Left Leaf: Lobed Botanical Gerbera Leaf */}
-            <g className="transition-transform duration-700" style={{ transform: `scale(${0.9 + progress * 0.1})` }}>
+            {/* Left Minimalist Leaf */}
+            <g
+              style={{
+                transformOrigin: '139px 224px',
+                transition: 'transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                transform: `scale(${baseProgress}) rotate(${
+                  isDancing ? -8 : Math.sin(breathPhase * 0.1) * 3
+                }deg)`,
+              }}
+            >
               <path
-                d="M159 235 C124 212 85 220 62 245 C75 258 102 254 116 270 C92 278 76 290 68 310 C97 315 130 292 159 265 Z"
-                fill="url(#leafLeftGrad)"
-                opacity="0.96"
-                filter="url(#petalShadow)"
+                d="M139 224 C108 218 80 194 74 166 C104 168 128 192 139 224 Z"
+                fill="var(--theme-accent, #6E8B74)"
+                stroke="var(--theme-accent-dark, #48634E)"
+                strokeWidth="1.5"
               />
               <path
-                d="M159 240 C125 244 98 260 70 305"
-                stroke="#C0E5C0"
+                d="M136 221 C116 206 98 190 82 174"
+                stroke="#FAF5EC"
                 strokeWidth="1.6"
                 strokeLinecap="round"
-                opacity="0.65"
+                opacity="0.75"
               />
-              <path d="M125 252 L106 244" stroke="#C0E5C0" strokeWidth="1" opacity="0.45" />
-              <path d="M108 268 L88 262" stroke="#C0E5C0" strokeWidth="1" opacity="0.45" />
-
-              {/* Dewdrop on Left Leaf */}
-              <circle cx="95" cy="256" r="2.8" fill="#FFFFFF" opacity="0.8" className="animate-dew-sparkle" />
-              <circle cx="94" cy="255" r="1" fill="#FFFFFF" />
             </g>
 
-            {/* Right Leaf */}
-            <g className="transition-transform duration-700" style={{ transform: `scale(${0.9 + progress * 0.1})` }}>
+            {/* Right Minimalist Leaf */}
+            <g
+              style={{
+                transformOrigin: '141px 242px',
+                transition: 'transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                transform: `scale(${baseProgress}) rotate(${
+                  isDancing ? 8 : -Math.sin(breathPhase * 0.1) * 3
+                }deg)`,
+              }}
+            >
               <path
-                d="M161 245 C192 228 228 234 252 255 C238 268 212 262 200 278 C224 284 242 296 250 316 C220 318 186 294 161 272 Z"
-                fill="url(#leafRightGrad)"
-                opacity="0.94"
-                filter="url(#petalShadow)"
+                d="M141 242 C172 236 200 212 206 184 C176 186 152 210 141 242 Z"
+                fill="var(--theme-accent-dark, #48634E)"
+                stroke="#2F4433"
+                strokeWidth="1.5"
               />
               <path
-                d="M161 250 C192 255 218 270 244 308"
-                stroke="#C0E5C0"
+                d="M144 239 C164 224 182 208 198 192"
+                stroke="#FAF5EC"
                 strokeWidth="1.6"
                 strokeLinecap="round"
-                opacity="0.6"
+                opacity="0.75"
               />
-              <path d="M195 264 L214 256" stroke="#C0E5C0" strokeWidth="1" opacity="0.4" />
-              <path d="M214 280 L232 274" stroke="#C0E5C0" strokeWidth="1" opacity="0.4" />
-
-              {/* Dewdrop on Right Leaf */}
-              <circle cx="218" cy="272" r="2.4" fill="#FFFFFF" opacity="0.75" className="animate-dew-sparkle" />
             </g>
           </g>
         )}
 
-        {/* 2. BLOSSOM HEAD GROUP (Centered at X: 160, Y: 142) */}
-        <g transform="translate(160, 142)">
-
-          {/* CALYX SEPALS (Phyllaries: Reflex down as flower unfolds) */}
-          <g className="flower-calyx">
-            {calyxAngles.map((angle) => {
-              const sepalScale = 1 - progress * 0.4;
-              const sepalY = progress * 15;
-              return (
-                <g
-                  key={`calyx-${angle}`}
-                  style={{
-                    transformOrigin: '0px 0px',
-                    transition: 'all 0.85s cubic-bezier(0.18, 0.89, 0.32, 1.25)',
-                    transform: `rotate(${angle}deg) scale(${sepalScale}) translateY(${sepalY}px)`,
-                  }}
-                >
-                  <path
-                    d="M-4 -6 C-6 -20 -4.5 -35 0 -42 C4.5 -35 6 -20 4 -6 Z"
-                    fill="url(#calyxSepalGrad)"
-                    opacity={0.9 - progress * 0.45}
-                  />
-                </g>
-              );
-            })}
-          </g>
-
-          {/* LAYER 1: 28 OUTER RAY FLORETS (Grand Petals) */}
-          <g className="flower-outer-petals" filter="url(#petalShadow)">
-            {outerPetalAngles.map((angle, i) => {
-              const delay = (i * 0.012).toFixed(3);
+        {/* 2. MINIMALIST BLOSSOM HEAD (Centered at 140, 126) */}
+        <g transform="translate(140, 126)">
+          {/* LAYER 1: OUTER SCULPTED PETALS (Rotates smoothly + reacts to taps) */}
+          <g
+            style={{
+              transition: 'transform 0.75s cubic-bezier(0.22, 1, 0.36, 1)',
+              transform: `rotate(${spinAngle + continuousRotation}deg) scale(${
+                0.25 + baseProgress * 0.75
+              })`,
+            }}
+          >
+            {outerPetals.map((angle, i) => {
+              const individualPulse =
+                1 + Math.sin((breathPhase + i * 15) * 0.12) * 0.03;
               return (
                 <g
                   key={`outer-${angle}`}
-                  style={{
-                    transformOrigin: '0px 0px',
-                    transition: `transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) ${delay}s, opacity 0.5s ease`,
-                    transform: `rotate(${angle}deg) scale(${outerScale}) translateY(${outerY}px) rotateX(${outerPetalFoldAngle}deg)`,
-                  }}
+                  transform={`rotate(${angle}) scale(1, ${individualPulse})`}
                 >
                   <path
-                    d="M-6.2 -18 C-8.2 -50 -8.5 -96 0 -110 C8.5 -96 8.2 -50 6.2 -18 C4 -5 -4 -5 -6.2 -18 Z"
-                    fill="url(#flowerOuterGrad)"
-                    opacity="0.96"
-                  />
-                  {/* Subtle central vein & reflection */}
-                  <path
-                    d="M0 -22 L0 -100"
-                    stroke="#FFFFFF"
-                    strokeWidth="0.85"
-                    opacity="0.4"
-                    strokeLinecap="round"
-                  />
-                  {/* Dewdrop on selected outer petals */}
-                  {i % 7 === 2 && (
-                    <circle cx="-1.5" cy="-75" r="1.8" fill="#FFFFFF" opacity="0.85" className="animate-dew-sparkle" />
-                  )}
-                </g>
-              );
-            })}
-          </g>
-
-          {/* LAYER 2: 22 MIDDLE PETALS (Interleaved Depth Layer) */}
-          <g className="flower-mid-petals" filter="url(#petalShadow)">
-            {midPetalAngles.map((angle, i) => {
-              const delay = (i * 0.015 + 0.06).toFixed(3);
-              return (
-                <g
-                  key={`mid-${angle}`}
-                  style={{
-                    transformOrigin: '0px 0px',
-                    transition: `transform 0.85s cubic-bezier(0.16, 1, 0.3, 1) ${delay}s, opacity 0.5s ease`,
-                    transform: `rotate(${angle}deg) scale(${midScale}) translateY(${midY}px)`,
-                  }}
-                >
-                  <path
-                    d="M-5.2 -14 C-7 -40 -6.8 -80 0 -92 C6.8 -80 7 -40 5.2 -14 C3.5 -3 -3.5 -3 -5.2 -14 Z"
-                    fill="url(#flowerMidGrad)"
-                    opacity="0.98"
-                  />
-                  <path
-                    d="M0 -18 L0 -82"
-                    stroke="#FFFDF5"
-                    strokeWidth="0.75"
-                    opacity="0.45"
-                    strokeLinecap="round"
+                    d="M 0 -14 C -11.5 -36 -13.5 -76 0 -88 C 13.5 -76 11.5 -36 0 -14 Z"
+                    fill="var(--theme-primary, #682832)"
+                    stroke="#FAF5EC"
+                    strokeWidth="1.3"
                   />
                 </g>
               );
             })}
           </g>
 
-          {/* LAYER 3: 18 INNER TRANS FLORETS (Velvety Collar Surrounding the Center Disc) */}
-          <g className="flower-inner-petals">
-            {innerPetalAngles.map((angle, i) => {
-              const delay = (i * 0.01 + 0.12).toFixed(3);
+          {/* LAYER 2: MIDDLE BLUSH PETALS (Counter-rotates on tap for dynamic parallax bloom) */}
+          <g
+            style={{
+              transition: 'transform 0.85s cubic-bezier(0.22, 1, 0.36, 1)',
+              transform: `rotate(${
+                -spinAngle * 0.65 - continuousRotation * 0.8
+              }deg) scale(${0.3 + baseProgress * 0.7})`,
+            }}
+          >
+            {innerPetals.map((angle, i) => {
+              const individualPulse =
+                1 + Math.cos((breathPhase + i * 18) * 0.12) * 0.035;
               return (
                 <g
                   key={`inner-${angle}`}
-                  style={{
-                    transformOrigin: '0px 0px',
-                    transition: `transform 0.8s cubic-bezier(0.16, 1, 0.3, 1) ${delay}s`,
-                    transform: `rotate(${angle}deg) scale(${innerScale})`,
-                  }}
+                  transform={`rotate(${angle}) scale(1, ${individualPulse})`}
                 >
                   <path
-                    d="M-4.2 -10 C-5.5 -26 -5 -50 0 -58 C5 -50 5.5 -26 4.2 -10 C2.8 -2 -2.8 -2 -4.2 -10 Z"
-                    fill="url(#flowerInnerGrad)"
-                    opacity="0.99"
+                    d="M 0 -12 C -9.5 -30 -10.5 -63 0 -73 C 10.5 -63 9.5 -30 0 -12 Z"
+                    fill="var(--theme-secondary, #F1B5B8)"
+                    stroke="var(--theme-primary, #682832)"
+                    strokeWidth="1.2"
+                  />
+                  <path
+                    d="M 0 -22 L 0 -55"
+                    stroke="var(--theme-primary, #682832)"
+                    strokeWidth="1"
+                    strokeLinecap="round"
+                    opacity="0.38"
                   />
                 </g>
               );
             })}
           </g>
 
-          {/* LAYER 4: BOTANICAL VELVETY DISC EYE WITH FIBONACCI SPIRALS */}
+          {/* LAYER 3: INNER CREAM COLLAR PETALS */}
           <g
-            className="flower-center-eye transition-all duration-700"
-            filter="url(#centerDiscGlow)"
             style={{
-              transform: `scale(${centerScale})`,
-              opacity: centerOpacity,
+              transition: 'transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1)',
+              transform: `rotate(${
+                spinAngle * 1.2 + continuousRotation * 1.2
+              }deg) scale(${
+                (0.35 + baseProgress * 0.65) * (isDancing ? 1.08 : 1)
+              })`,
             }}
           >
-            {/* Outer Pollen / Stamen Ring - Anchored inside flower center */}
-            <g className="animate-pollen-shimmer">
-              <circle
-                cx="0"
-                cy="0"
-                r="26"
-                fill="none"
-                stroke="url(#pollenRingGrad)"
-                strokeWidth="3.8"
-                strokeDasharray="3 3.5"
-                opacity={pollenGlowOpacity}
-              />
-            </g>
-
-            {/* Velvety Disc Cushion */}
-            <circle cx="0" cy="0" r="23.5" fill="url(#flowerCenterDisc)" />
-
-            {/* Inner Darkest Core */}
-            <circle cx="0" cy="0" r="14.5" fill="#140105" opacity="0.95" />
-            <circle cx="0" cy="0" r="7.5" fill="#0B0003" />
-
-            {/* FIBONACCI GOLDEN SPIRAL FLORET SEEDS */}
-            {discFlorets.map((floret) => (
-              <circle
-                key={`floret-${floret.id}`}
-                cx={floret.x}
-                cy={floret.y}
-                r={floret.size}
-                fill={
-                  floret.id % 4 === 0
-                    ? '#F8C8CE'
-                    : floret.id % 4 === 1
-                    ? '#E2A62C'
-                    : floret.id % 4 === 2
-                    ? '#9E1432'
-                    : '#4A0516'
-                }
-                opacity={pollenGlowOpacity * (0.65 + (floret.id / 64) * 0.35)}
-              />
+            {collarPetals.map((angle) => (
+              <g key={`collar-${angle}`} transform={`rotate(${angle})`}>
+                <path
+                  d="M 0 -8 C -6 -20 -6.5 -39 0 -46 C 6.5 -39 6 -20 0 -8 Z"
+                  fill="var(--theme-surface, #F7EAE4)"
+                  stroke="var(--theme-primary, #682832)"
+                  strokeWidth="1.1"
+                />
+              </g>
             ))}
+          </g>
 
-            {/* Golden Anthers Ring - Anchored inside flower center */}
-            <g>
-              {[0, 24, 48, 72, 96, 120, 144, 168, 192, 216, 240, 264, 288, 312, 336].map((deg) => (
+          {/* LAYER 4: CENTER DISC (Minimalist Ceramic Sunburst Core) */}
+          <g
+            style={{
+              transition: 'transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)',
+              transform: `scale(${
+                (0.45 + baseProgress * 0.55) * (isDancing ? 1.14 : 1)
+              })`,
+            }}
+          >
+            {/* Outer warm gold ring */}
+            <circle
+              cx="0"
+              cy="0"
+              r="24"
+              fill="#E9C46A"
+              stroke="var(--theme-primary, #682832)"
+              strokeWidth="2"
+            />
+
+            {/* Deep cocoa burgundy center button */}
+            <circle
+              cx="0"
+              cy="0"
+              r="14.5"
+              fill="var(--theme-primary, #682832)"
+            />
+
+            {/* Rotating pollen crown dots */}
+            <g transform={`rotate(${-continuousRotation * 2})`}>
+              {pollenDots.map((dot) => (
                 <circle
-                  key={`anther-${deg}`}
-                  cx="0"
-                  cy="-20.5"
-                  r="1.6"
-                  fill="#F5D061"
-                  opacity={pollenGlowOpacity}
-                  transform={`rotate(${deg})`}
+                  key={dot.id}
+                  cx={dot.cx}
+                  cy={dot.cy}
+                  r="2.2"
+                  fill="#FFFDF9"
                 />
               ))}
             </g>
 
-            {/* Specular Catchlight on the Dewy Disc */}
-            <ellipse cx="-4.5" cy="-4.5" rx="3.5" ry="2.5" fill="#FFFFFF" opacity="0.38" transform="rotate(-30 -4.5 -4.5)" />
+            {/* Inner warm cream heart / core */}
+            <circle cx="0" cy="0" r="5.2" fill="#F7EAE4" />
           </g>
-
         </g>
       </svg>
     </div>

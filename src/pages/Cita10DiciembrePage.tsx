@@ -1,29 +1,45 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Sparkles,
   Utensils,
   Heart,
   Check,
   ArrowLeft,
-  ArrowRight,
   Palette,
-  CalendarHeart,
-  Gem,
-  Star,
-  Wine,
-  Smile,
+  Clock,
   RefreshCw,
+  Flame,
+  CheckCircle2,
+  MapPin,
+  Gift,
+  Ticket,
+  Calendar,
+  Stars,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { CoupleConfig } from '../types';
+import {
+  CoupleConfig,
+  Dec10BookingCache,
+  Dec10PackageType,
+  SpaTreatmentType,
+  DinnerPlaceType,
+} from '../types';
 import {
   RoseFlower,
   SakuraFlower,
-  OrchidFlower,
-  LavenderFlower,
-  FloralDivider,
   DaisyFlower,
+  TulipFlower,
+  Sunflower,
+  ScallopDivider,
+  SquiggleWave,
 } from '../components/FloralIcons';
+import { GerberaDaisy } from '../components/GerberaDaisy';
+import {
+  loadDec10BookingCache,
+  saveDec10BookingCache,
+  sendBookingEmails,
+  getTicketFolio,
+} from '../utils/emailService';
 
 interface Cita10DiciembrePageProps {
   coupleConfig: CoupleConfig;
@@ -31,631 +47,1048 @@ interface Cita10DiciembrePageProps {
   onOpenColorPalette: () => void;
 }
 
-type PackageOptionId = 'consentida' | 'cena';
+const SPA_TREATMENTS: {
+  id: SpaTreatmentType;
+  title: string;
+  subtitle: string;
+  archBg: string;
+}[] = [
+  {
+    id: 'Masaje relajante',
+    title: '1. Masaje relajante',
+    subtitle: 'Aromaterapia suave para liberar tensión y descansar profundo.',
+    archBg: '#F7EAE4',
+  },
+  {
+    id: 'Masaje descontracturante',
+    title: '2. Masaje descontracturante',
+    subtitle: 'Alivio muscular profundo en espalda, cuello y hombros.',
+    archBg: '#EDF3EC',
+  },
+  {
+    id: 'Facial',
+    title: '3. Facial',
+    subtitle: 'Limpieza, hidratación luminosa y mimos para tu piel.',
+    archBg: '#FDE8EE',
+  },
+];
+
+// Todas las horas del Viernes 11, desde las 12 hasta las 5 de la tarde
+const FRIDAY_11_HOURS = [
+  '12:00 PM',
+  '1:00 PM',
+  '2:00 PM',
+  '3:00 PM',
+  '4:00 PM',
+  '5:00 PM',
+];
+
+// Horarios del Sábado 12 desde las 2 de la tarde hasta las 5
+const SATURDAY_12_MANICURE_HOURS = [
+  '2:00 PM',
+  '3:00 PM',
+  '4:00 PM',
+  '5:00 PM',
+];
+
+// Lugares para ir a comer en la Velada
+const DINNER_PLACES: {
+  id: DinnerPlaceType;
+  name: string;
+  vibe: string;
+  specialty: string;
+  archColor: string;
+}[] = [
+  {
+    id: 'Itálico',
+    name: '1. Itálico',
+    vibe: 'Íntimo, artesanal y acogedor',
+    specialty: 'Pastas frescas, pizzas al horno y vino para brindar',
+    archColor: '#F7EAE4',
+  },
+  {
+    id: "Chili's",
+    name: "2. Chili's",
+    vibe: 'Relajado, divertido y delicioso',
+    specialty: 'Boneless, fajitas, margaritas y Molten de postre',
+    archColor: '#FDE8EE',
+  },
+  {
+    id: "Italianni's",
+    name: "3. Italianni's",
+    vibe: 'Clásico romántico a la luz de las velas',
+    specialty: 'Tradición italiana, pan recién horneado y tiramisú',
+    archColor: '#EDF3EC',
+  },
+];
 
 export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
   coupleConfig,
   onBackToHero,
   onOpenColorPalette,
 }) => {
-  const [selectedPackage, setSelectedPackage] = useState<PackageOptionId | null>(() => {
-    const saved = localStorage.getItem('cita_10_dic_paquete');
-    return saved === 'consentida' || saved === 'cena' ? saved : null;
-  });
+  // Load entire state from localStorage cache immediately
+  const [booking, setBooking] = useState<Dec10BookingCache>(() =>
+    loadDec10BookingCache()
+  );
 
-  const [confirmedPackage, setConfirmedPackage] = useState<PackageOptionId | null>(() => {
-    const saved = localStorage.getItem('cita_10_dic_confirmado');
-    return saved === 'consentida' || saved === 'cena' ? saved : null;
-  });
+  // Persist every change automatically to cache
+  useEffect(() => {
+    saveDec10BookingCache(booking);
+  }, [booking]);
 
-  // Sub-choice inside Paquete Consentida: Masaje relajante, descontracturante o Facial
-  const [spaSpecialty, setSpaSpecialty] = useState<string>(() => {
-    return localStorage.getItem('cita_10_dic_spa_specialty') || 'Masaje relajante';
-  });
-
-  const handleSelectCard = (pkg: PackageOptionId) => {
-    setSelectedPackage(pkg);
-    localStorage.setItem('cita_10_dic_paquete', pkg);
+  const updateBooking = (patch: Partial<Dec10BookingCache>) => {
+    setBooking((prev) => {
+      const next = { ...prev, ...patch };
+      saveDec10BookingCache(next);
+      return next;
+    });
   };
 
-  const handleConfirmSelection = (pkg: PackageOptionId) => {
-    setSelectedPackage(pkg);
-    setConfirmedPackage(pkg);
-    localStorage.setItem('cita_10_dic_paquete', pkg);
-    localStorage.setItem('cita_10_dic_confirmado', pkg);
-    localStorage.setItem('cita_10_dic_spa_specialty', spaSpecialty);
+  const handleSelectPackage = (pkg: Dec10PackageType) => {
+    updateBooking({ packageType: pkg });
+  };
+
+  const handleConfirmAndSendTicket = async () => {
+    const activePkg = booking.packageType || 'consentida';
+    const updated: Dec10BookingCache = {
+      ...booking,
+      packageType: activePkg,
+      confirmed: true,
+      emailSentStatus: 'sending',
+      lastSubmittedAt: new Date().toLocaleString('es-MX'),
+    };
+    setBooking(updated);
+    saveDec10BookingCache(updated);
 
     confetti({
-      particleCount: 95,
-      spread: 80,
-      origin: { y: 0.6 },
-      colors: ['#6C0820', '#F2AEBC', '#F2DCDB', '#5A86CB', '#D4AF37'],
+      particleCount: 110,
+      spread: 90,
+      origin: { y: 0.55 },
+      colors: ['#682832', '#F1B5B8', '#E9C46A', '#6E8B74', '#FFFDF9'],
     });
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    const res = await sendBookingEmails(updated);
+    updateBooking({
+      packageType: activePkg,
+      confirmed: true,
+      emailSentStatus: res.ok ? 'sent' : 'error',
+    });
   };
 
-  const handleResetSelection = () => {
-    setConfirmedPackage(null);
-    localStorage.removeItem('cita_10_dic_confirmado');
-  };
-
-  const comparisonRows = [
-    {
-      aspect: 'Experiencia Principal',
-      consentida: 'Spa, cuidado personal y descanso total',
-      cena: 'Velada gastronómica en un restaurante especial',
-    },
-    {
-      aspect: 'Incluye',
-      consentida: 'Manicure + Masaje (relajante / descontracturante) o Facial + Escapada relajante',
-      cena: 'Cena romántica en restaurante + Brindis y postre juntos',
-    },
-    {
-      aspect: 'Ambiente',
-      consentida: 'Relajación, serenidad, mimos y desconexión',
-      cena: 'Elegante, íntimo, conversación y sabores deliciosos',
-    },
-    {
-      aspect: 'Objetivo del Día',
-      consentida: 'Consentirte de pies a cabeza como la reina que eres',
-      cena: 'Disfrutar de una noche romántica e inolvidable',
-    },
-  ];
+  const ticketFolio = getTicketFolio(booking);
 
   return (
-    <div className="min-h-screen transition-opacity duration-700 opacity-100">
-      {/* Sticky Top Header */}
-      <header className="sticky top-0 z-40 backdrop-blur-md bg-[var(--theme-bg)]/92 border-b border-[var(--theme-secondary)]/20 px-3.5 sm:px-4 py-2.5 pt-safe transition-all shadow-xs">
-        <div className="max-w-xl mx-auto flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={onBackToHero}
-              className="w-9 h-9 rounded-full bg-[var(--theme-surface)] flex items-center justify-center border border-[var(--theme-secondary)]/30 text-[var(--theme-primary)] shadow-xs hover:scale-105 active:scale-95 transition cursor-pointer touch-manipulation"
-              title="Volver al calendario principal"
-            >
-              <ArrowLeft className="w-4 h-4 text-[var(--theme-primary)]" />
-            </button>
-            <div className="leading-tight">
-              <span className="font-serif text-xs sm:text-sm font-bold text-stone-800 tracking-tight block">
-                10 de Diciembre, 2026
-              </span>
-              <span className="text-[9.5px] sm:text-[10px] text-[var(--theme-primary)] uppercase tracking-widest block font-bold">
-                Nuestra Cita • Elige tu Paquete
-              </span>
+    <div className="min-h-screen bg-nectar-grid flex flex-col justify-between transition-opacity duration-500">
+      {/* 1. STICKY SCALLOPED TOP NAVIGATION BAR */}
+      <div className="sticky top-0 z-40">
+        <header className="backdrop-blur-md bg-[var(--theme-surface)]/95 px-3.5 sm:px-8 py-2.5 pt-safe transition-all">
+          <div className="max-w-5xl mx-auto flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <button
+                onClick={onBackToHero}
+                className="w-9 h-9 rounded-full bg-[#FFFDF9] flex items-center justify-center border-2 border-[var(--theme-primary)] text-[var(--theme-primary)] shadow-2xs hover:scale-105 active:scale-95 transition cursor-pointer touch-manipulation"
+                title="Volver al calendario principal"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+              <div className="leading-tight">
+                <span className="font-serif text-xs sm:text-base font-bold text-[#2E1A1E] tracking-tight block">
+                  ¡Feliz Cumpleaños! • 10 de Diciembre
+                </span>
+                <span className="text-[9.5px] sm:text-[10.5px] text-[var(--theme-primary)] uppercase tracking-widest block font-bold">
+                  {booking.confirmed
+                    ? `Ticket Confirmado #${ticketFolio}`
+                    : 'Elige tu experiencia de cumpleaños'}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {!booking.confirmed && (
+                <div className="hidden xs:flex items-center bg-[#FFFDF9] p-1 rounded-full border border-[#E6D7C8]">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectPackage('consentida')}
+                    className={`px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
+                      booking.packageType === 'consentida'
+                        ? 'bg-[var(--theme-primary)] text-white'
+                        : 'text-stone-600 hover:text-[var(--theme-primary)]'
+                    }`}
+                  >
+                    ✨ Consentida
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectPackage('cena')}
+                    className={`px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
+                      booking.packageType === 'cena'
+                        ? 'bg-[var(--theme-accent-dark)] text-white'
+                        : 'text-stone-600 hover:text-[var(--theme-accent-dark)]'
+                    }`}
+                  >
+                    🍷 Velada
+                  </button>
+                </div>
+              )}
+
+              <button
+                onClick={onOpenColorPalette}
+                className="w-9 h-9 rounded-full bg-[var(--theme-primary)] text-[#FFFDF9] flex items-center justify-center transition shadow-xs active:scale-90 cursor-pointer touch-manipulation"
+                title="Personalizar Paleta de Colores"
+              >
+                <Palette className="w-4 h-4" />
+              </button>
             </div>
           </div>
+        </header>
+        <ScallopDivider
+          className="w-full h-3 -mt-px"
+          fill="var(--theme-surface, #F7EAE4)"
+        />
+      </div>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              onClick={onOpenColorPalette}
-              className="w-8 h-8 rounded-full bg-white/95 border border-stone-200 text-stone-700 hover:text-[var(--theme-primary)] flex items-center justify-center transition shadow-xs active:scale-90 cursor-pointer touch-manipulation"
-              title="Personalizar Paleta de Colores"
-            >
-              <Palette className="w-3.5 h-3.5 text-[var(--theme-accent)]" />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="max-w-xl mx-auto px-3.5 sm:px-4 pt-5 sm:pt-7 pb-28 pb-safe space-y-6 sm:space-y-8 relative z-20">
-        {/* IF USER ALREADY CONFIRMED A PACKAGE -> NEXT STAGE VIEW */}
-        {confirmedPackage ? (
+      {/* ===================================================================== */}
+      {/* 2. MAIN CONTENT: IF ALREADY ANSWERED (IN CACHE) -> SHOW ONLY TICKET!  */}
+      {/* ===================================================================== */}
+      {booking.confirmed ? (
+        <main className="w-full max-w-2xl mx-auto px-3.5 sm:px-6 pt-6 sm:pt-10 pb-20 pb-safe relative z-20 flex-1 flex flex-col justify-center">
           <div className="animate-fade-in-slide space-y-6">
-            <div className="relative bg-[#FDFBF7] rounded-3xl p-6 sm:p-8 shadow-xl shadow-stone-200/60 border-2 border-[var(--theme-primary)] overflow-hidden text-center space-y-4">
-              <div className="absolute top-3 left-3 opacity-20 pointer-events-none">
-                <RoseFlower className="w-12 h-12" />
-              </div>
-              <div className="absolute bottom-3 right-3 opacity-20 pointer-events-none">
-                <SakuraFlower className="w-12 h-12" />
-              </div>
+            {/* OFFICIAL BIRTHDAY TICKET CARD (Nectar & Soft Clay Studio Aesthetic) */}
+            <div className="relative rounded-[2.2rem] bg-[#FFFDF9] border-2 border-[var(--theme-primary)] shadow-2xl overflow-hidden">
+              {/* Top Ticket Stub Header in Deep Burgundy */}
+              <div className="bg-[var(--theme-primary)] text-[#FFFDF9] p-6 sm:p-8 text-center relative">
+                <div className="absolute top-4 left-4 opacity-90 pointer-events-none">
+                  <DaisyFlower className="w-7 h-7" />
+                </div>
+                <div className="absolute top-4 right-4 opacity-90 pointer-events-none">
+                  <RoseFlower className="w-7 h-7" />
+                </div>
 
-              <div
-                className="w-16 h-16 rounded-full mx-auto flex items-center justify-center text-white shadow-lg border-2 border-white"
-                style={{
-                  background:
-                    'linear-gradient(135deg, var(--theme-primary, #6C0820) 0%, var(--theme-accent-dark, #3D5D91) 100%)',
-                }}
-              >
-                {confirmedPackage === 'consentida' ? (
-                  <Sparkles className="w-8 h-8" />
-                ) : (
-                  <Utensils className="w-8 h-8" />
-                )}
-              </div>
+                {/* Perforated Ticket Cutouts */}
+                <div className="w-7 h-7 rounded-full bg-[var(--theme-bg)] border-2 border-[var(--theme-primary)] absolute -bottom-3.5 -left-3.5 z-20" />
+                <div className="w-7 h-7 rounded-full bg-[var(--theme-bg)] border-2 border-[var(--theme-primary)] absolute -bottom-3.5 -right-3.5 z-20" />
 
-              <div className="space-y-1">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10.5px] uppercase tracking-widest font-bold bg-[var(--theme-surface)] text-[var(--theme-primary)] border border-[var(--theme-secondary)]/40">
-                  <Heart className="w-3 h-3 fill-current" />
-                  Elección Confirmada • 10 de Diciembre
+                <div className="w-20 h-20 rounded-t-full rounded-b-2xl bg-[#FAF5EC] border-2 border-[#E9C46A] mx-auto flex items-center justify-center mb-3 shadow-md">
+                  <GerberaDaisy
+                    showStem={false}
+                    className="w-16 h-16"
+                    interactiveSparks={true}
+                  />
+                </div>
+
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] uppercase tracking-widest font-bold bg-[#E9C46A] text-[#2E1A1E] shadow-2xs">
+                  <Ticket className="w-3.5 h-3.5" />
+                  Ticket Oficial #{ticketFolio}
                 </span>
-                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-stone-800 pt-1">
-                  {confirmedPackage === 'consentida' ? 'Paquete Consentida' : 'Paquete Cena'}
-                </h2>
-                <p className="text-xs sm:text-sm text-stone-600 max-w-md mx-auto leading-relaxed">
-                  {confirmedPackage === 'consentida'
-                    ? '¡Excelente elección, mi amor! Prepárate para un día entero diseñado para mimarte, relajarte y consentirte como te mereces.'
-                    : '¡Maravillosa elección, mi amor! Prepárate para una velada mágica y deliciosa en un restaurante especial para nosotros.'}
+
+                <h1 className="font-serif text-2xl sm:text-3xl font-bold mt-2.5 text-[#FFFDF9]">
+                  ¡Feliz Cumpleaños, Mi Amor!
+                </h1>
+                <p className="text-xs sm:text-sm text-[#F7EAE4]/90 mt-1">
+                  10 de Diciembre • Tu elección quedó reservada y confirmada
                 </p>
               </div>
 
-              {/* Summary of Chosen Package Details */}
-              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[var(--theme-secondary)]/40 text-left space-y-3 shadow-xs">
-                <h3 className="font-serif font-bold text-sm sm:text-base text-stone-800 flex items-center gap-2">
-                  <Star className="w-4 h-4 text-[var(--theme-primary)] fill-current" />
-                  <span>Lo que incluye tu cita del 10 de Diciembre:</span>
-                </h3>
-
-                {confirmedPackage === 'consentida' ? (
-                  <ul className="space-y-2.5 text-xs sm:text-[13.5px] text-stone-700">
-                    <li className="flex items-start gap-2.5">
-                      <span className="w-5 h-5 rounded-full bg-[var(--theme-surface)] text-[var(--theme-primary)] flex items-center justify-center shrink-0 mt-0.5">
-                        <Check className="w-3.5 h-3.5" />
-                      </span>
-                      <div>
-                        <strong className="text-stone-900">Manicure:</strong> Para que tus manos luzcan hermosas y te sientas radiante.
-                      </div>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <span className="w-5 h-5 rounded-full bg-[var(--theme-surface)] text-[var(--theme-primary)] flex items-center justify-center shrink-0 mt-0.5">
-                        <Check className="w-3.5 h-3.5" />
-                      </span>
-                      <div>
-                        <strong className="text-stone-900">
-                          {spaSpecialty}
-                        </strong>{' '}
-                        <span className="text-stone-500">(de entre Masaje relajante, descontracturante o Facial)</span>: Para liberar todo el estrés y renovar tu energía.
-                      </div>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <span className="w-5 h-5 rounded-full bg-[var(--theme-surface)] text-[var(--theme-primary)] flex items-center justify-center shrink-0 mt-0.5">
-                        <Check className="w-3.5 h-3.5" />
-                      </span>
-                      <div>
-                        <strong className="text-stone-900">Escapada relajante:</strong> Tiempo juntos en paz y armonía para descansar abrazaditos.
-                      </div>
-                    </li>
-                  </ul>
-                ) : (
-                  <ul className="space-y-2.5 text-xs sm:text-[13.5px] text-stone-700">
-                    <li className="flex items-start gap-2.5">
-                      <span className="w-5 h-5 rounded-full bg-[var(--theme-surface)] text-[var(--theme-primary)] flex items-center justify-center shrink-0 mt-0.5">
-                        <Check className="w-3.5 h-3.5" />
-                      </span>
-                      <div>
-                        <strong className="text-stone-900">Cena en un restaurante:</strong> Una reservación especial para disfrutar de platillos deliciosos juntos.
-                      </div>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <span className="w-5 h-5 rounded-full bg-[var(--theme-surface)] text-[var(--theme-primary)] flex items-center justify-center shrink-0 mt-0.5">
-                        <Check className="w-3.5 h-3.5" />
-                      </span>
-                      <div>
-                        <strong className="text-stone-900">Velada romántica a solas:</strong> Pláticas bonitas, miradas, brindis y nuestro postre favorito.
-                      </div>
-                    </li>
-                  </ul>
-                )}
+              {/* Perforated Dashed Divider Line */}
+              <div className="border-b-2 border-dashed border-[var(--theme-primary)]/30 bg-[#FAF5EC] px-6 py-2.5 flex items-center justify-between text-[11px] font-bold text-[var(--theme-primary)]">
+                <span>EXPERIENCIA SELECCIONADA</span>
+                <span className="inline-flex items-center gap-1 text-emerald-700">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Confirmado
+                </span>
               </div>
 
-              <FloralDivider className="w-full" />
+              {/* Ticket Body: ONLY What Was Selected */}
+              <div className="p-6 sm:p-8 space-y-5">
+                {/* Package Title Banner */}
+                <div className="p-4 rounded-2xl bg-[var(--theme-surface)] border-2 border-[var(--theme-secondary)] flex items-center justify-between gap-3">
+                  <div>
+                    <span className="text-[10px] uppercase tracking-widest font-bold text-[var(--theme-primary)] block">
+                      Tu Regalo Elegido
+                    </span>
+                    <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#2E1A1E]">
+                      {booking.packageType === 'consentida'
+                        ? '✨ Paquete Consentida'
+                        : '🍷 Paquete Velada Romántica'}
+                    </h2>
+                  </div>
+                  <div className="w-12 h-12 rounded-2xl bg-[var(--theme-primary)] text-[#FFFDF9] flex items-center justify-center shrink-0 shadow-xs">
+                    {booking.packageType === 'consentida' ? (
+                      <Sparkles className="w-6 h-6 text-[#E9C46A]" />
+                    ) : (
+                      <Utensils className="w-6 h-6 text-[#E9C46A]" />
+                    )}
+                  </div>
+                </div>
 
-              <div className="pt-1 flex flex-col sm:flex-row gap-2.5 justify-center">
-                <button
-                  type="button"
-                  onClick={handleResetSelection}
-                  className="px-4 py-2.5 rounded-full bg-white border border-stone-200 text-stone-700 hover:bg-stone-50 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Cambiar de opción / Ver comparativa</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onBackToHero}
-                  className="px-5 py-2.5 rounded-full text-white text-xs font-semibold shadow-md hover:shadow-lg transition flex items-center justify-center gap-1.5 cursor-pointer"
-                  style={{
-                    background:
-                      'linear-gradient(135deg, var(--theme-primary, #6C0820) 0%, var(--theme-accent-dark, #3D5D91) 100%)',
-                  }}
-                >
-                  <CalendarHeart className="w-3.5 h-3.5" />
-                  <span>Volver al Calendario</span>
-                </button>
+                {/* Selected Itinerary Details */}
+                {booking.packageType === 'consentida' ? (
+                  <div className="space-y-3">
+                    {/* Viernes 11 */}
+                    <div className="p-4 rounded-2xl bg-[#FAF5EC] border border-[#E6D7C8] flex items-start gap-3.5">
+                      <div className="w-10 h-10 rounded-xl bg-[var(--theme-primary)] text-[#FFFDF9] flex items-center justify-center shrink-0 font-bold text-xs">
+                        Vie 11
+                      </div>
+                      <div className="flex-1">
+                        <span className="text-[10px] uppercase tracking-wider font-bold text-[var(--theme-primary)] block">
+                          Viernes 11 • Spa & Cuidado
+                        </span>
+                        <h3 className="font-serif font-bold text-base sm:text-lg text-[#2E1A1E]">
+                          {booking.spaTreatment}
+                        </h3>
+                        <p className="text-xs font-bold text-[var(--theme-primary)] mt-0.5 flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5" />
+                          Horario: {booking.friday11Time}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Sábado 12 */}
+                    <div className="p-4 rounded-2xl bg-[#EDF3EC] border border-[#B2CBB3] flex items-start gap-3.5">
+                      <div className="w-10 h-10 rounded-xl bg-[#48634E] text-[#FFFDF9] flex items-center justify-center shrink-0 font-bold text-xs">
+                        Sáb 12
+                      </div>
+                      <div className="flex-1">
+                        <span className="text-[10px] uppercase tracking-wider font-bold text-[#48634E] block">
+                          Sábado 12 • Tus Manos
+                        </span>
+                        <h3 className="font-serif font-bold text-base sm:text-lg text-[#2E1A1E]">
+                          Cita de Manicure 💅
+                        </h3>
+                        <p className="text-xs font-bold text-[#48634E] mt-0.5 flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5" />
+                          Horario: {booking.saturday12ManicureTime}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Domingo 13 */}
+                    <div className="p-4 rounded-2xl bg-[var(--theme-primary)] text-[#FFFDF9] border-2 border-[#E9C46A] flex items-start gap-3.5">
+                      <div className="w-10 h-10 rounded-xl bg-[#E9C46A] text-[#2E1A1E] flex items-center justify-center shrink-0 font-bold text-xs">
+                        Dom 13
+                      </div>
+                      <div className="flex-1">
+                        <span className="text-[10px] uppercase tracking-wider font-bold text-[#E9C46A] block">
+                          Domingo 13 • Cierre Especial
+                        </span>
+                        <h3 className="font-serif font-bold text-base sm:text-lg text-[#FFFDF9]">
+                          "Tarde relajante"
+                        </h3>
+                        <p className="text-xs text-[#F7EAE4] mt-0.5">
+                          🫧 Jacuzzi, 🕯️ velas y 💋 muchos besos
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {/* Domingo 13 a las 3:00 PM */}
+                    <div className="p-4 rounded-2xl bg-[#FAF5EC] border border-[#E6D7C8] flex items-start gap-3.5">
+                      <div className="w-10 h-10 rounded-xl bg-[var(--theme-primary)] text-[#FFFDF9] flex items-center justify-center shrink-0 font-bold text-xs">
+                        Dom 13
+                      </div>
+                      <div className="flex-1">
+                        <span className="text-[10px] uppercase tracking-wider font-bold text-[var(--theme-primary)] block">
+                          Fecha y Horario de nuestra Velada
+                        </span>
+                        <h3 className="font-serif font-bold text-base sm:text-lg text-[#2E1A1E]">
+                          Domingo 13 a las 3:00 de la tarde
+                        </h3>
+                      </div>
+                    </div>
+
+                    {/* Lugar elegido */}
+                    <div className="p-4 rounded-2xl bg-[#EDF3EC] border border-[#B2CBB3] flex items-start gap-3.5">
+                      <div className="w-10 h-10 rounded-xl bg-[#48634E] text-[#FFFDF9] flex items-center justify-center shrink-0">
+                        <MapPin className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1">
+                        <span className="text-[10px] uppercase tracking-wider font-bold text-[#48634E] block">
+                          Lugar elegido para ir a comer
+                        </span>
+                        <h3 className="font-serif font-bold text-base sm:text-lg text-[#2E1A1E]">
+                          🍽️ {booking.restaurantPlace}
+                        </h3>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Her Special Wish / Desire if entered */}
+                <div className="p-4 rounded-2xl bg-[#FAF5EC] border border-dashed border-[var(--theme-primary)]/40 space-y-1">
+                  <span className="text-[10px] uppercase tracking-widest font-bold text-[var(--theme-primary)] flex items-center gap-1.5">
+                    <Stars className="w-3.5 h-3.5" />
+                    Tu deseo o algo especial para ti:
+                  </span>
+                  <p className="font-serif italic text-sm text-[#2E1A1E]">
+                    "
+                    {booking.loveNote.trim()
+                      ? booking.loveNote.trim()
+                      : 'Disfrutar mucho nuestro día juntos ♥'}
+                    "
+                  </p>
+                </div>
+
+                {/* Decorative Barcode & Actions */}
+                <div className="pt-3 border-t border-[#E6D7C8] flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => updateBooking({ confirmed: false })}
+                    className="text-xs font-semibold text-stone-500 hover:text-[var(--theme-primary)] flex items-center gap-1.5 transition cursor-pointer"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Modificar mi elección</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onBackToHero}
+                    className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[var(--theme-primary)] text-[#FFFDF9] text-xs font-bold shadow-sm hover:opacity-95 transition cursor-pointer"
+                  >
+                    Volver al Inicio
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        ) : (
-          /* SELECTION & COMPARISON VIEW */
-          <div className="animate-fade-in-slide space-y-6">
-            {/* Hero Intro Card for Dec 10 */}
-            <div className="relative bg-[#FDFBF7] rounded-3xl p-5 sm:p-6 shadow-xl shadow-stone-200/60 border border-[#EDE4DA] overflow-hidden text-center space-y-2.5">
-              <div className="absolute top-2 left-2 opacity-15 pointer-events-none">
-                <OrchidFlower className="w-10 h-10" />
-              </div>
-              <div className="absolute bottom-2 right-2 opacity-15 pointer-events-none">
-                <RoseFlower className="w-10 h-10" />
-              </div>
-
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] uppercase tracking-widest font-bold bg-[var(--theme-surface)] text-[var(--theme-primary)] border border-[var(--theme-secondary)]/40">
-                <CalendarHeart className="w-3.5 h-3.5" />
-                Cita del 10 de Diciembre
-              </span>
-
-              <h1 className="font-serif text-xl sm:text-2xl font-bold text-stone-800">
-                ¿Cómo quieres que te consienta en nuestra cita?
-              </h1>
-              <p className="text-xs sm:text-[13px] text-stone-600 max-w-md mx-auto leading-relaxed">
-                Para este <strong>10 de diciembre</strong> quiero que tú elijas la experiencia que más se te antoje vivir juntos. Revisa las dos opciones y su comparativa abajo.
-              </p>
+        </main>
+      ) : (
+        /* =================================================================== */
+        /* 3. NOT CONFIRMED YET -> INTERACTIVE SELECTION VIEW                  */
+        /* =================================================================== */
+        <main className="w-full max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-7 pb-20 pb-safe space-y-6 sm:space-y-9 relative z-20 flex-1">
+          {/* HERO BANNER: Feliz Cumpleaños 10 de Diciembre */}
+          <section className="relative rounded-[2rem] bg-[var(--theme-primary)] text-[#FFFDF9] p-5 sm:p-8 lg:p-10 shadow-xl border-2 border-[var(--theme-primary)] overflow-hidden">
+            <div className="absolute top-3 left-3 opacity-80 pointer-events-none">
+              <DaisyFlower className="w-7 h-7 sm:w-9 sm:h-9" />
+            </div>
+            <div className="absolute bottom-3 right-3 opacity-80 pointer-events-none">
+              <RoseFlower className="w-8 h-8 sm:w-10 sm:h-10" />
             </div>
 
-            {/* TWO PACKAGE CARDS SIDE BY SIDE */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* OPTION 1: PAQUETE CONSENTIDA */}
-              <div
-                onClick={() => handleSelectCard('consentida')}
-                className={`group relative rounded-3xl p-5 transition-all duration-300 cursor-pointer flex flex-col justify-between border-2 overflow-hidden ${
-                  selectedPackage === 'consentida'
-                    ? 'bg-white shadow-xl scale-[1.01]'
-                    : 'bg-white/95 hover:bg-white shadow-md border-stone-200/90 hover:border-[var(--theme-secondary)]'
-                }`}
-                style={
-                  selectedPackage === 'consentida'
-                    ? { borderColor: 'var(--theme-primary, #6C0820)' }
-                    : {}
-                }
-              >
-                <div className="absolute -top-3 -right-3 opacity-10 pointer-events-none">
-                  <SakuraFlower className="w-24 h-24" />
-                </div>
+            <div className="max-w-3xl mx-auto text-center space-y-3">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] sm:text-[11px] uppercase tracking-widest font-bold bg-[#E9C46A] text-[#2E1A1E]">
+                <Gift className="w-3.5 h-3.5" />
+                10 de Diciembre • ¡Feliz Cumpleaños!
+              </span>
 
-                <div className="space-y-3.5">
-                  {/* Top Badge & Icon */}
-                  <div className="flex items-center justify-between">
-                    <div
-                      className="w-12 h-12 rounded-2xl flex items-center justify-center border shadow-xs"
-                      style={{
-                        backgroundColor: 'var(--theme-surface, #F2DCDB)',
-                        color: 'var(--theme-primary, #6C0820)',
-                        borderColor: 'var(--theme-secondary, #F2AEBC)',
-                      }}
-                    >
-                      <Sparkles className="w-6 h-6" />
-                    </div>
-                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[var(--theme-surface)] text-[var(--theme-primary)] border border-[var(--theme-secondary)]/40">
-                      Opción 1 • Spa & Relax
+              <h1 className="font-serif text-2xl sm:text-4xl lg:text-5xl font-bold leading-tight">
+                ¿Cómo quieres que te consienta por tu cumpleaños?
+              </h1>
+
+              <SquiggleWave
+                className="w-28 h-3 mx-auto text-[#E9C46A]"
+                color="#E9C46A"
+              />
+
+              <p className="text-xs sm:text-sm lg:text-base text-[#F7EAE4]/90 max-w-xl mx-auto leading-relaxed">
+                Elige entre el{' '}
+                <strong className="text-[#E9C46A]">Paquete Consentida</strong>{' '}
+                (Viernes 11, Sábado 12 y Domingo 13) o el{' '}
+                <strong className="text-[#F1B5B8]">Paquete Velada</strong>{' '}
+                (Domingo 13 a las 3:00 de la tarde).
+              </p>
+
+              {/* Big Mode Selector Buttons */}
+              <div className="pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl mx-auto">
+                <button
+                  type="button"
+                  onClick={() => handleSelectPackage('consentida')}
+                  className={`p-3.5 sm:p-4 rounded-2xl border-2 text-left transition-all cursor-pointer flex items-center gap-3 ${
+                    booking.packageType === 'consentida'
+                      ? 'bg-[#FFFDF9] text-[#2E1A1E] border-[#E9C46A] shadow-lg scale-[1.02]'
+                      : 'bg-[#FFFDF9]/10 text-[#FFFDF9] border-[#FFFDF9]/25 hover:bg-[#FFFDF9]/20'
+                  }`}
+                >
+                  <div
+                    className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
+                      booking.packageType === 'consentida'
+                        ? 'bg-[var(--theme-primary)] text-[#FFFDF9]'
+                        : 'bg-[#FFFDF9]/15 text-[#E9C46A]'
+                    }`}
+                  >
+                    <Sparkles className="w-5 h-5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <span className="text-[10px] uppercase tracking-wider font-bold opacity-80 block">
+                      Opción 1 • Spa, Manicure & Relax
+                    </span>
+                    <span className="font-serif font-bold text-base sm:text-lg block truncate">
+                      Paquete Consentida
                     </span>
                   </div>
+                  {booking.packageType === 'consentida' && (
+                    <CheckCircle2 className="w-5 h-5 text-[var(--theme-primary)] shrink-0" />
+                  )}
+                </button>
 
-                  <div>
-                    <h2 className="font-serif text-lg sm:text-xl font-bold text-stone-800">
-                      Paquete Consentida
-                    </h2>
-                    <p className="text-xs text-stone-500 mt-0.5">
-                      Un día dedicado a mimarte, cuidarte y relajarnos por completo.
-                    </p>
+                <button
+                  type="button"
+                  onClick={() => handleSelectPackage('cena')}
+                  className={`p-3.5 sm:p-4 rounded-2xl border-2 text-left transition-all cursor-pointer flex items-center gap-3 ${
+                    booking.packageType === 'cena'
+                      ? 'bg-[#FFFDF9] text-[#2E1A1E] border-[#E9C46A] shadow-lg scale-[1.02]'
+                      : 'bg-[#FFFDF9]/10 text-[#FFFDF9] border-[#FFFDF9]/25 hover:bg-[#FFFDF9]/20'
+                  }`}
+                >
+                  <div
+                    className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
+                      booking.packageType === 'cena'
+                        ? 'bg-[var(--theme-accent-dark)] text-[#FFFDF9]'
+                        : 'bg-[#FFFDF9]/15 text-[#F1B5B8]'
+                    }`}
+                  >
+                    <Utensils className="w-5 h-5" />
                   </div>
+                  <div className="flex-1 min-w-0">
+                    <span className="text-[10px] uppercase tracking-wider font-bold opacity-80 block">
+                      Opción 2 • Domingo a las 3:00 PM
+                    </span>
+                    <span className="font-serif font-bold text-base sm:text-lg block truncate">
+                      Paquete Velada
+                    </span>
+                  </div>
+                  {booking.packageType === 'cena' && (
+                    <CheckCircle2 className="w-5 h-5 text-[var(--theme-accent-dark)] shrink-0" />
+                  )}
+                </button>
+              </div>
+            </div>
+          </section>
 
-                  {/* Checklist of Included Items */}
-                  <div className="space-y-2.5 pt-1">
-                    <div className="flex items-start gap-2.5 p-2.5 rounded-2xl bg-[#FAF5F5] border border-[var(--theme-secondary)]/30">
-                      <span className="w-5 h-5 rounded-full bg-[var(--theme-primary)] text-white flex items-center justify-center shrink-0 mt-0.5">
-                        <Check className="w-3 h-3" />
-                      </span>
+          {/* FLOW 1: PAQUETE CONSENTIDA */}
+          {booking.packageType !== 'cena' && (
+            <div className="animate-fade-in-slide space-y-6 sm:space-y-8">
+              <div className="text-center space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] uppercase tracking-widest font-bold bg-[var(--theme-surface)] text-[var(--theme-primary)] border border-[var(--theme-secondary)]">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Paquete Consentida • Viernes 11, Sábado 12 y Domingo 13
+                </span>
+                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#2E1A1E]">
+                  Armemos tu Fin de Semana Consentida
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch">
+                {/* STEP 1: VIERNES 11 */}
+                <div className="bg-[#FFFDF9] rounded-[2rem] p-5 sm:p-6 border-2 border-[var(--theme-primary)] shadow-lg flex flex-col justify-between space-y-5">
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between border-b border-[#E6D7C8] pb-3">
                       <div>
-                        <span className="text-xs font-bold text-stone-800 block">
-                          Manicure
+                        <span className="text-[10px] uppercase tracking-widest font-bold text-[var(--theme-primary)] block">
+                          Paso 1 • Viernes 11
                         </span>
-                        <span className="text-[11px] text-stone-600">
-                          Cuidado y diseño hermoso para tus manos.
-                        </span>
+                        <h3 className="font-serif text-lg sm:text-xl font-bold text-[#2E1A1E]">
+                          Masaje o Facial
+                        </h3>
+                      </div>
+                      <span className="px-3 py-1 rounded-full text-xs font-bold bg-[var(--theme-primary)] text-[#FFFDF9]">
+                        Vie 11
+                      </span>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-[#2E1A1E] block">
+                        Elige 1 de los 3 tratamientos:
+                      </label>
+                      <div className="grid grid-cols-1 gap-2.5">
+                        {SPA_TREATMENTS.map((item) => {
+                          const isSelected = booking.spaTreatment === item.id;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() =>
+                                updateBooking({
+                                  packageType: 'consentida',
+                                  spaTreatment: item.id,
+                                })
+                              }
+                              className={`p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex items-start gap-3 ${
+                                isSelected
+                                  ? 'bg-[var(--theme-surface)] border-[var(--theme-primary)] shadow-md scale-[1.01]'
+                                  : 'bg-[#FAF5EC]/70 border-[#E6D7C8] hover:border-[var(--theme-secondary)]'
+                              }`}
+                            >
+                              <div
+                                className="w-10 h-11 rounded-t-full rounded-b-xl flex items-center justify-center shrink-0 border border-[var(--theme-primary)]/30"
+                                style={{ backgroundColor: item.archBg }}
+                              >
+                                {item.id === 'Masaje relajante' && (
+                                  <RoseFlower className="w-5 h-5" />
+                                )}
+                                {item.id === 'Masaje descontracturante' && (
+                                  <TulipFlower className="w-5 h-5" />
+                                )}
+                                {item.id === 'Facial' && (
+                                  <DaisyFlower className="w-5 h-5" />
+                                )}
+                              </div>
+
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="font-serif font-bold text-sm text-[#2E1A1E]">
+                                    {item.title}
+                                  </span>
+                                  {isSelected && (
+                                    <span className="w-5 h-5 rounded-full bg-[var(--theme-primary)] text-white flex items-center justify-center shrink-0">
+                                      <Check className="w-3 h-3" />
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[11px] text-stone-600 mt-0.5 leading-snug">
+                                  {item.subtitle}
+                                </p>
+                              </div>
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
 
-                    <div className="flex items-start gap-2.5 p-2.5 rounded-2xl bg-[#FAF5F5] border border-[var(--theme-secondary)]/30">
-                      <span className="w-5 h-5 rounded-full bg-[var(--theme-primary)] text-white flex items-center justify-center shrink-0 mt-0.5">
-                        <Check className="w-3 h-3" />
-                      </span>
-                      <div className="flex-1">
-                        <span className="text-xs font-bold text-stone-800 block">
-                          Masaje relajante o descontracturante o Facial
+                    {/* Friday 11 Hours: 12:00 PM to 5:00 PM */}
+                    <div className="space-y-2 pt-2 border-t border-[#E6D7C8]">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold text-[#2E1A1E] flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5 text-[var(--theme-primary)]" />
+                          <span>Horario del Viernes 11:</span>
+                        </label>
+                        <span className="text-[10px] font-semibold text-stone-500">
+                          12:00 PM a 5:00 PM
                         </span>
-                        <span className="text-[11px] text-stone-600 block mb-1.5">
-                          Elige el tratamiento que tu cuerpo prefiera:
-                        </span>
-                        {/* Interactive Sub-selector pills */}
-                        <div
-                          className="flex flex-wrap gap-1"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {[
-                            'Masaje relajante',
-                            'Masaje descontracturante',
-                            'Facial',
-                          ].map((opt) => (
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2">
+                        {FRIDAY_11_HOURS.map((hour) => {
+                          const isHourSelected = booking.friday11Time === hour;
+                          return (
                             <button
-                              key={opt}
+                              key={hour}
                               type="button"
-                              onClick={() => {
-                                setSpaSpecialty(opt);
-                                handleSelectCard('consentida');
-                              }}
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold transition cursor-pointer border ${
-                                spaSpecialty === opt
-                                  ? 'bg-[var(--theme-primary)] text-white border-[var(--theme-primary)]'
-                                  : 'bg-white text-stone-600 border-stone-200 hover:border-[var(--theme-secondary)]'
+                              onClick={() =>
+                                updateBooking({
+                                  packageType: 'consentida',
+                                  friday11Time: hour,
+                                })
+                              }
+                              className={`py-2.5 px-2 rounded-xl text-xs font-bold border-2 transition-all cursor-pointer flex flex-col items-center justify-center ${
+                                isHourSelected
+                                  ? 'bg-[var(--theme-primary)] text-[#FFFDF9] border-[var(--theme-primary)] shadow-sm scale-105'
+                                  : 'bg-[#FAF5EC] text-[#2E1A1E] border-[#E6D7C8] hover:border-[var(--theme-secondary)]'
                               }`}
                             >
-                              {opt}
+                              <span>{hour}</span>
+                              <span
+                                className={`text-[9px] font-normal ${
+                                  isHourSelected
+                                    ? 'text-[#E9C46A]'
+                                    : 'text-stone-400'
+                                }`}
+                              >
+                                Viernes 11
+                              </span>
                             </button>
-                          ))}
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-2xl bg-[#FAF5EC] border border-[#E6D7C8] text-xs flex items-center justify-between">
+                    <span className="text-stone-600 font-medium">
+                      Viernes 11:
+                    </span>
+                    <span className="font-bold text-[var(--theme-primary)]">
+                      {booking.spaTreatment} • {booking.friday11Time}
+                    </span>
+                  </div>
+                </div>
+
+                {/* STEP 2: SÁBADO 12 (Manicure 2:00 PM to 5:00 PM) */}
+                <div className="bg-[#FFFDF9] rounded-[2rem] p-5 sm:p-6 border-2 border-[#6E8B74] shadow-lg flex flex-col justify-between space-y-5">
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between border-b border-[#E6D7C8] pb-3">
+                      <div>
+                        <span className="text-[10px] uppercase tracking-widest font-bold text-[#48634E] block">
+                          Paso 2 • Sábado 12
+                        </span>
+                        <h3 className="font-serif text-lg sm:text-xl font-bold text-[#2E1A1E]">
+                          Manicure 💅
+                        </h3>
+                      </div>
+                      <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#48634E] text-[#FFFDF9]">
+                        Sáb 12
+                      </span>
+                    </div>
+
+                    <div className="rounded-t-[3rem] rounded-b-2xl bg-[#EDF3EC] border-2 border-[#B2CBB3] p-5 text-center space-y-2">
+                      <div className="w-14 h-14 rounded-full bg-[#FFFDF9] mx-auto flex items-center justify-center shadow-xs border border-[#B2CBB3]">
+                        <SakuraFlower className="w-8 h-8" />
+                      </div>
+                      <h4 className="font-serif font-bold text-base sm:text-lg text-[#2E1A1E]">
+                        Cita de Manicure
+                      </h4>
+                      <p className="text-xs text-stone-600 leading-relaxed">
+                        Elige el horario del sábado 12 (de 2:00 PM a 5:00 PM)
+                        que te quede más cómodo.
+                      </p>
+                    </div>
+
+                    <div className="space-y-2.5 pt-2">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold text-[#2E1A1E] flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5 text-[#48634E]" />
+                          <span>Horario del Sábado 12:</span>
+                        </label>
+                        <span className="text-[10px] font-semibold text-stone-500">
+                          2:00 PM a 5:00 PM
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5">
+                        {SATURDAY_12_MANICURE_HOURS.map((hour) => {
+                          const isHourSelected =
+                            booking.saturday12ManicureTime === hour;
+                          return (
+                            <button
+                              key={hour}
+                              type="button"
+                              onClick={() =>
+                                updateBooking({
+                                  packageType: 'consentida',
+                                  saturday12ManicureTime: hour,
+                                })
+                              }
+                              className={`py-3 px-3 rounded-2xl text-xs font-bold border-2 transition-all cursor-pointer flex flex-col items-center justify-center ${
+                                isHourSelected
+                                  ? 'bg-[#48634E] text-[#FFFDF9] border-[#48634E] shadow-md scale-105'
+                                  : 'bg-[#FAF5EC] text-[#2E1A1E] border-[#E6D7C8] hover:border-[#6E8B74]'
+                              }`}
+                            >
+                              <span className="text-sm">{hour}</span>
+                              <span
+                                className={`text-[9.5px] font-normal mt-0.5 ${
+                                  isHourSelected
+                                    ? 'text-[#EDF3EC]'
+                                    : 'text-stone-500'
+                                }`}
+                              >
+                                Sábado 12
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-2xl bg-[#EDF3EC]/70 border border-[#B2CBB3] text-xs flex items-center justify-between">
+                    <span className="text-stone-600 font-medium">
+                      Sábado 12:
+                    </span>
+                    <span className="font-bold text-[#48634E]">
+                      Manicure • {booking.saturday12ManicureTime}
+                    </span>
+                  </div>
+                </div>
+
+                {/* STEP 3: DOMINGO 13 ("Tarde relajante", Jacuzzi, velas y muchos besos) */}
+                <div className="bg-[var(--theme-primary)] text-[#FFFDF9] rounded-[2rem] p-5 sm:p-6 border-2 border-[#E9C46A] shadow-xl flex flex-col justify-between space-y-5">
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between border-b border-[#FFFDF9]/20 pb-3">
+                      <div>
+                        <span className="text-[10px] uppercase tracking-widest font-bold text-[#E9C46A] block">
+                          Paso 3 • Domingo 13
+                        </span>
+                        <h3 className="font-serif text-lg sm:text-xl font-bold text-[#FFFDF9]">
+                          Tarde Relajante
+                        </h3>
+                      </div>
+                      <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#E9C46A] text-[#2E1A1E]">
+                        Dom 13
+                      </span>
+                    </div>
+
+                    <div className="rounded-t-[3.5rem] rounded-b-3xl bg-[#FAF5EC] text-[#2E1A1E] p-5 text-center space-y-3 border-2 border-[#F1B5B8] shadow-inner">
+                      <div className="flex items-center justify-center gap-2">
+                        <DaisyFlower className="w-6 h-6" />
+                        <div className="w-12 h-12 rounded-full bg-[var(--theme-surface)] flex items-center justify-center border border-[var(--theme-secondary)]">
+                          <Flame className="w-6 h-6 text-[var(--theme-primary)]" />
+                        </div>
+                        <RoseFlower className="w-6 h-6" />
+                      </div>
+
+                      <div>
+                        <span className="text-[10px] uppercase tracking-widest font-bold text-[var(--theme-primary)] block">
+                          Domingo 13 • Para Nosotros
+                        </span>
+                        <h4 className="font-serif text-xl font-bold text-[#2E1A1E] mt-0.5">
+                          "Tarde relajante"
+                        </h4>
+                      </div>
+
+                      <SquiggleWave
+                        className="w-20 h-2.5 mx-auto text-[var(--theme-primary)]"
+                        color="var(--theme-primary, #682832)"
+                      />
+
+                      <div className="grid grid-cols-1 gap-2 text-left pt-1">
+                        <div className="p-2.5 rounded-xl bg-white border border-[#E6D7C8] flex items-center gap-2.5">
+                          <span className="text-base">🫧</span>
+                          <div>
+                            <span className="text-xs font-bold text-[#2E1A1E] block">
+                              Jacuzzi
+                            </span>
+                            <span className="text-[10.5px] text-stone-500">
+                              Agua calientita y espuma para relajarnos juntos
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="p-2.5 rounded-xl bg-white border border-[#E6D7C8] flex items-center gap-2.5">
+                          <span className="text-base">🕯️</span>
+                          <div>
+                            <span className="text-xs font-bold text-[#2E1A1E] block">
+                              Velas
+                            </span>
+                            <span className="text-[10.5px] text-stone-500">
+                              Ambiente íntimo, cálido y romántico a solas
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="p-2.5 rounded-xl bg-white border border-[#E6D7C8] flex items-center gap-2.5">
+                          <span className="text-base">💋</span>
+                          <div>
+                            <span className="text-xs font-bold text-[#2E1A1E] block">
+                              Muchos besos
+                            </span>
+                            <span className="text-[10.5px] text-stone-500">
+                              Abrazaditos y consintiéndote toda la tarde
+                            </span>
+                          </div>
                         </div>
                       </div>
                     </div>
+                  </div>
 
-                    <div className="flex items-start gap-2.5 p-2.5 rounded-2xl bg-[#FAF5F5] border border-[var(--theme-secondary)]/30">
-                      <span className="w-5 h-5 rounded-full bg-[var(--theme-primary)] text-white flex items-center justify-center shrink-0 mt-0.5">
-                        <Check className="w-3 h-3" />
-                      </span>
-                      <div>
-                        <span className="text-xs font-bold text-stone-800 block">
-                          Escapada relajante
-                        </span>
-                        <span className="text-[11px] text-stone-600">
-                          Un momento íntimo y tranquilo para descansar juntos.
-                        </span>
-                      </div>
-                    </div>
+                  <div className="p-3 rounded-2xl bg-[#FFFDF9]/15 border border-[#FFFDF9]/25 text-xs text-center font-semibold text-[#F7EAE4]">
+                    ✨ Domingo 13: Jacuzzi, velas y muchos besos ✨
                   </div>
                 </div>
-
-                {/* Action Button */}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleConfirmSelection('consentida');
-                  }}
-                  className="mt-5 w-full py-3 px-4 rounded-2xl text-white text-xs font-semibold shadow-md hover:shadow-lg active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer"
-                  style={{
-                    background:
-                      'linear-gradient(135deg, var(--theme-primary, #6C0820) 0%, #9E1432 100%)',
-                  }}
-                >
-                  <span>Elegir Paquete Consentida</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* OPTION 2: PAQUETE CENA */}
-              <div
-                onClick={() => handleSelectCard('cena')}
-                className={`group relative rounded-3xl p-5 transition-all duration-300 cursor-pointer flex flex-col justify-between border-2 overflow-hidden ${
-                  selectedPackage === 'cena'
-                    ? 'bg-white shadow-xl scale-[1.01]'
-                    : 'bg-white/95 hover:bg-white shadow-md border-stone-200/90 hover:border-[var(--theme-secondary)]'
-                }`}
-                style={
-                  selectedPackage === 'cena'
-                    ? { borderColor: 'var(--theme-accent-dark, #3D5D91)' }
-                    : {}
-                }
-              >
-                <div className="absolute -top-3 -right-3 opacity-10 pointer-events-none">
-                  <LavenderFlower className="w-24 h-24" />
-                </div>
-
-                <div className="space-y-3.5">
-                  {/* Top Badge & Icon */}
-                  <div className="flex items-center justify-between">
-                    <div
-                      className="w-12 h-12 rounded-2xl flex items-center justify-center border shadow-xs"
-                      style={{
-                        backgroundColor: '#EDF2FA',
-                        color: 'var(--theme-accent-dark, #3D5D91)',
-                        borderColor: 'var(--theme-accent, #5A86CB)',
-                      }}
-                    >
-                      <Utensils className="w-6 h-6" />
-                    </div>
-                    <span
-                      className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border"
-                      style={{
-                        backgroundColor: '#EDF2FA',
-                        color: 'var(--theme-accent-dark, #3D5D91)',
-                        borderColor: 'var(--theme-accent, #5A86CB)',
-                      }}
-                    >
-                      Opción 2 • Velada Gourmet
-                    </span>
-                  </div>
-
-                  <div>
-                    <h2 className="font-serif text-lg sm:text-xl font-bold text-stone-800">
-                      Paquete Cena
-                    </h2>
-                    <p className="text-xs text-stone-500 mt-0.5">
-                      Una noche romántica y deliciosa en un restaurante especial.
-                    </p>
-                  </div>
-
-                  {/* Checklist of Included Items */}
-                  <div className="space-y-2.5 pt-1">
-                    <div className="flex items-start gap-2.5 p-2.5 rounded-2xl bg-[#F5F8FC] border border-[#5A86CB]/25">
-                      <span
-                        className="w-5 h-5 rounded-full text-white flex items-center justify-center shrink-0 mt-0.5"
-                        style={{ backgroundColor: 'var(--theme-accent-dark, #3D5D91)' }}
-                      >
-                        <Check className="w-3 h-3" />
-                      </span>
-                      <div>
-                        <span className="text-xs font-bold text-stone-800 block">
-                          Cena en un restaurante
-                        </span>
-                        <span className="text-[11px] text-stone-600">
-                          Reservación especial para disfrutar de una cena deliciosa juntos.
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-2.5 p-2.5 rounded-2xl bg-[#F5F8FC] border border-[#5A86CB]/25">
-                      <span
-                        className="w-5 h-5 rounded-full text-white flex items-center justify-center shrink-0 mt-0.5"
-                        style={{ backgroundColor: 'var(--theme-accent-dark, #3D5D91)' }}
-                      >
-                        <Wine className="w-3 h-3" />
-                      </span>
-                      <div>
-                        <span className="text-xs font-bold text-stone-800 block">
-                          Ambiente Romántico & Brindis
-                        </span>
-                        <span className="text-[11px] text-stone-600">
-                          Una velada mágica para platicar, reír y celebrar nuestro amor.
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-2.5 p-2.5 rounded-2xl bg-[#F5F8FC] border border-[#5A86CB]/25">
-                      <span
-                        className="w-5 h-5 rounded-full text-white flex items-center justify-center shrink-0 mt-0.5"
-                        style={{ backgroundColor: 'var(--theme-accent-dark, #3D5D91)' }}
-                      >
-                        <Smile className="w-3 h-3" />
-                      </span>
-                      <div>
-                        <span className="text-xs font-bold text-stone-800 block">
-                          Postre & Momento Especial
-                        </span>
-                        <span className="text-[11px] text-stone-600">
-                          Cerramos la noche con un toque dulce e inolvidable.
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Action Button */}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleConfirmSelection('cena');
-                  }}
-                  className="mt-5 w-full py-3 px-4 rounded-2xl text-white text-xs font-semibold shadow-md hover:shadow-lg active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer"
-                  style={{
-                    background:
-                      'linear-gradient(135deg, var(--theme-accent-dark, #3D5D91) 0%, var(--theme-accent, #5A86CB) 100%)',
-                  }}
-                >
-                  <span>Elegir Paquete Cena</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
               </div>
             </div>
+          )}
 
-            {/* SIDE-BY-SIDE COMPARISON TABLE */}
-            <section className="bg-white rounded-3xl p-4 sm:p-6 shadow-xl shadow-stone-200/50 border border-stone-200/90 space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] uppercase tracking-widest text-[var(--theme-primary)] font-bold block">
-                    Para ayudarte a decidir
-                  </span>
-                  <h3 className="font-serif text-lg sm:text-xl font-bold text-stone-800 flex items-center gap-1.5">
-                    Comparativa de Paquetes
-                    <Gem className="w-4 h-4 text-[var(--theme-primary)]" />
-                  </h3>
-                </div>
-                <DaisyFlower className="w-6 h-6" />
-              </div>
-
-              <div className="overflow-x-auto -mx-2 px-2">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-stone-200 text-[11px] uppercase tracking-wider">
-                      <th className="py-2.5 px-2 text-stone-500 font-bold w-1/4">
-                        Detalle
-                      </th>
-                      <th
-                        className="py-2.5 px-2.5 font-bold rounded-tl-xl w-[37.5%]"
-                        style={{
-                          backgroundColor: 'var(--theme-surface, #F2DCDB)',
-                          color: 'var(--theme-primary, #6C0820)',
-                        }}
-                      >
-                        ✨ Paquete Consentida
-                      </th>
-                      <th
-                        className="py-2.5 px-2.5 font-bold rounded-tr-xl w-[37.5%]"
-                        style={{
-                          backgroundColor: '#EDF2FA',
-                          color: 'var(--theme-accent-dark, #3D5D91)',
-                        }}
-                      >
-                        🍽️ Paquete Cena
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-stone-100 text-xs">
-                    {comparisonRows.map((row) => (
-                      <tr key={row.aspect} className="hover:bg-stone-50/70 transition">
-                        <td className="py-3 px-2 font-serif font-bold text-stone-700 align-top">
-                          {row.aspect}
-                        </td>
-                        <td className="py-3 px-2.5 text-stone-700 bg-[#FAF5F5]/50 align-top leading-relaxed">
-                          {row.consentida}
-                        </td>
-                        <td className="py-3 px-2.5 text-stone-700 bg-[#F5F8FC]/60 align-top leading-relaxed">
-                          {row.cena}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Quick Choose Footer inside Comparison */}
-              <div className="pt-2 grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => handleConfirmSelection('consentida')}
-                  className="py-2.5 px-3 rounded-xl text-[11.5px] font-bold border transition cursor-pointer flex items-center justify-center gap-1.5 hover:shadow-sm"
-                  style={{
-                    backgroundColor: 'var(--theme-surface, #F2DCDB)',
-                    color: 'var(--theme-primary, #6C0820)',
-                    borderColor: 'var(--theme-secondary, #F2AEBC)',
-                  }}
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Quiero Consentida</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleConfirmSelection('cena')}
-                  className="py-2.5 px-3 rounded-xl text-[11.5px] font-bold border transition cursor-pointer flex items-center justify-center gap-1.5 hover:shadow-sm"
-                  style={{
-                    backgroundColor: '#EDF2FA',
-                    color: 'var(--theme-accent-dark, #3D5D91)',
-                    borderColor: 'var(--theme-accent, #5A86CB)',
-                  }}
-                >
+          {/* FLOW 2: PAQUETE VELADA (DOMINGO A LAS 3:00 DE LA TARDE) */}
+          {booking.packageType === 'cena' && (
+            <div className="animate-fade-in-slide space-y-6 sm:space-y-8">
+              <div className="text-center space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] uppercase tracking-widest font-bold bg-[#EDF3EC] text-[#48634E] border border-[#B2CBB3]">
                   <Utensils className="w-3.5 h-3.5" />
-                  <span>Quiero Cena</span>
-                </button>
+                  Paquete Velada • Domingo a las 3:00 de la tarde
+                </span>
+                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#2E1A1E]">
+                  Nuestra Velada del Domingo a las 3:00 PM
+                </h2>
+                <p className="text-xs sm:text-sm text-stone-600 max-w-lg mx-auto">
+                  La cita es el <strong>Domingo a las 3:00 de la tarde</strong>.
+                  Elige cuál de estos 3 lugares prefieres para ir a comer:
+                </p>
               </div>
-            </section>
-          </div>
-        )}
 
-        {/* Footer */}
-        <footer className="text-center pt-4 pb-4 space-y-1.5 border-t border-[var(--theme-secondary)]/20 text-stone-500">
-          <p className="font-script text-2xl sm:text-3xl text-[var(--theme-primary)]">
-            Siempre pensando en hacerte feliz
+              <div className="max-w-3xl mx-auto rounded-[2rem] bg-[var(--theme-primary)] text-[#FFFDF9] p-5 sm:p-6 border-2 border-[#E9C46A] shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-2xl bg-[#E9C46A] text-[#2E1A1E] flex items-center justify-center shrink-0 font-bold shadow-xs">
+                    <Calendar className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase tracking-widest font-bold text-[#E9C46A] block">
+                      Día y Hora de la Velada
+                    </span>
+                    <h3 className="font-serif text-xl sm:text-2xl font-bold">
+                      Domingo 13 • 3:00 de la tarde
+                    </h3>
+                  </div>
+                </div>
+                <span className="px-4 py-1.5 rounded-full bg-[#FFFDF9]/15 border border-[#FFFDF9]/30 text-xs font-bold text-[#F7EAE4]">
+                  ⏰ Domingo 3:00 PM
+                </span>
+              </div>
+
+              {/* 1. Itálico, 2. Chili's, 3. Italianni's */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {DINNER_PLACES.map((place, idx) => {
+                  const isSelected = booking.restaurantPlace === place.id;
+                  return (
+                    <div
+                      key={place.id}
+                      onClick={() =>
+                        updateBooking({
+                          packageType: 'cena',
+                          restaurantPlace: place.id,
+                        })
+                      }
+                      className={`group rounded-[2rem] p-5 transition-all cursor-pointer flex flex-col justify-between border-2 ${
+                        isSelected
+                          ? 'bg-[#FFFDF9] border-[var(--theme-primary)] shadow-xl scale-[1.02]'
+                          : 'bg-[#FFFDF9]/90 border-[#E6D7C8] hover:border-[var(--theme-secondary)] hover:shadow-md'
+                      }`}
+                    >
+                      <div className="space-y-4">
+                        <div
+                          className="w-full h-36 rounded-t-[4rem] rounded-b-2xl border-2 flex flex-col items-center justify-center p-4 text-center relative"
+                          style={{
+                            backgroundColor: place.archColor,
+                            borderColor: isSelected
+                              ? 'var(--theme-primary, #682832)'
+                              : '#E6D7C8',
+                          }}
+                        >
+                          {idx === 0 && (
+                            <RoseFlower className="w-10 h-10 mb-1" />
+                          )}
+                          {idx === 1 && (
+                            <Sunflower className="w-10 h-10 mb-1" />
+                          )}
+                          {idx === 2 && (
+                            <TulipFlower className="w-10 h-10 mb-1" />
+                          )}
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--theme-primary)]">
+                            Domingo • 3:00 de la tarde
+                          </span>
+                        </div>
+
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="font-serif text-xl font-bold text-[#2E1A1E]">
+                              {place.name}
+                            </h3>
+                            {isSelected && (
+                              <span className="w-6 h-6 rounded-full bg-[var(--theme-primary)] text-white flex items-center justify-center shrink-0">
+                                <Check className="w-3.5 h-3.5" />
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs font-semibold text-[var(--theme-primary)] mt-0.5">
+                            {place.vibe}
+                          </p>
+                          <p className="text-xs text-stone-600 mt-2 leading-relaxed">
+                            {place.specialty}
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          updateBooking({
+                            packageType: 'cena',
+                            restaurantPlace: place.id,
+                          });
+                        }}
+                        className={`mt-5 w-full py-2.5 px-4 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                          isSelected
+                            ? 'bg-[var(--theme-primary)] text-white shadow-sm'
+                            : 'bg-[#FAF5EC] text-[#2E1A1E] border border-[#E6D7C8] group-hover:bg-[var(--theme-surface)]'
+                        }`}
+                      >
+                        <MapPin className="w-3.5 h-3.5" />
+                        <span>
+                          {isSelected
+                            ? `Seleccionado: ${place.id}`
+                            : `Elegir ${place.id}`}
+                        </span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* =================================================================== */}
+          {/* FINAL WISH BOX & GENERATE TICKET BUTTON (NO EMAILS SHOWN IN UI)     */}
+          {/* =================================================================== */}
+          <section className="max-w-3xl mx-auto rounded-[2rem] bg-[#FFFDF9] border-2 border-[var(--theme-primary)] p-5 sm:p-8 shadow-xl space-y-5">
+            <div className="flex items-center justify-between gap-3 border-b border-[#E6D7C8] pb-4">
+              <div>
+                <span className="text-[10px] uppercase tracking-widest font-bold text-[var(--theme-primary)] block">
+                  Último Toque Especial
+                </span>
+                <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#2E1A1E] flex items-center gap-2">
+                  Tu Ticket de Cumpleaños
+                  <Heart className="w-5 h-5 text-[var(--theme-primary)] fill-current" />
+                </h3>
+              </div>
+              <Ticket className="w-7 h-7 text-[var(--theme-primary)]" />
+            </div>
+
+            {/* Special Wish Input: "Agrega un deseo o algo especial para ti" */}
+            <div className="space-y-2">
+              <label className="text-xs sm:text-sm font-bold text-[#2E1A1E] flex items-center gap-1.5">
+                <Stars className="w-4 h-4 text-[var(--theme-primary)]" />
+                <span>Agrega un deseo o algo especial para ti:</span>
+              </label>
+              <textarea
+                rows={2}
+                value={booking.loveNote}
+                onChange={(e) => updateBooking({ loveNote: e.target.value })}
+                placeholder="Escribe aquí un deseo de cumpleaños, un antojo o algo especial que quieras para ti..."
+                className="w-full px-4 py-3 rounded-2xl bg-[#FAF5EC] border-2 border-[#E6D7C8] text-xs sm:text-sm text-[#2E1A1E] focus:outline-none focus:border-[var(--theme-primary)] resize-none"
+              />
+            </div>
+
+            {/* Confirm Button (Automatically sends ticket email in background and locks view to Ticket) */}
+            <button
+              type="button"
+              onClick={handleConfirmAndSendTicket}
+              disabled={booking.emailSentStatus === 'sending'}
+              className="w-full py-4 px-6 rounded-2xl text-[#FFFDF9] text-sm sm:text-base font-bold shadow-lg hover:opacity-95 active:scale-98 transition flex items-center justify-center gap-2.5 cursor-pointer"
+              style={{
+                backgroundColor: 'var(--theme-primary, #682832)',
+              }}
+            >
+              <Ticket className="w-5 h-5 text-[#E9C46A]" />
+              <span>
+                {booking.emailSentStatus === 'sending'
+                  ? 'Generando tu Ticket de Cumpleaños...'
+                  : 'Confirmar y Obtener mi Ticket de Cumpleaños'}
+              </span>
+            </button>
+          </section>
+        </main>
+      )}
+
+      {/* 4. EDITORIAL SCALLOPED FOOTER */}
+      <footer className="w-full bg-[var(--theme-primary)] text-[#FFFDF9] mt-6">
+        <ScallopDivider
+          className="w-full h-3.5 sm:h-4"
+          fill="var(--theme-bg, #FAF5EC)"
+        />
+        <div className="max-w-6xl mx-auto px-4 py-5 text-center space-y-1">
+          <div className="flex items-center justify-center gap-3">
+            <SquiggleWave
+              className="w-14 h-2.5 text-[#F1B5B8]"
+              color="#F1B5B8"
+            />
+            <p className="font-script text-2xl sm:text-3xl text-[#F7EAE4]">
+              Siempre pensando en hacerte feliz
+            </p>
+            <SquiggleWave
+              className="w-14 h-2.5 text-[#F1B5B8]"
+              color="#F1B5B8"
+            />
+          </div>
+          <p className="text-[11px] uppercase tracking-widest text-[#F1B5B8]/80 font-semibold">
+            Feliz Cumpleaños • 10 de Diciembre • {coupleConfig.initials}
           </p>
-          <p className="text-xs text-stone-500 font-medium tracking-wide">
-            Cita • 10 de diciembre de 2026 • {coupleConfig.initials}
-          </p>
-        </footer>
-      </main>
+        </div>
+      </footer>
     </div>
   );
 };

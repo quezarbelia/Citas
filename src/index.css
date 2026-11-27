@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --theme-primary: #6C0820;
-  --theme-secondary: #F2AEBC;
-  --theme-surface: #F2DCDB;
-  --theme-accent: #5A86CB;
-  --theme-accent-dark: #3D5D91;
-  --theme-bg: #FAF4F4;
-  --theme-card-bg: #FFFFFF;
-  --theme-text: #2A181C;
+  --theme-primary: #682832;
+  --theme-secondary: #F1B5B8;
+  --theme-surface: #F7EAE4;
+  --theme-accent: #6E8B74;
+  --theme-accent-dark: #48634E;
+  --theme-bg: #FAF5EC;
+  --theme-card-bg: #FFFDF9;
+  --theme-text: #2E1A1E;
 }
 
 @theme {
@@ -23,11 +23,36 @@
   --color-rosegold-dark: #93545D;
 
   --color-sage-light: #EAF0EB;
-  --color-sage: #8FA38F;
-  --color-sage-dark: #586A58;
+  --color-sage: #6E8B74;
+  --color-sage-dark: #48634E;
 
-  --color-ivory: #FAF7F2;
-  --color-parchment: #FDFBF7;
+  --color-ivory: #FAF5EC;
+  --color-parchment: #FFFDF9;
+}
+
+/* Editorial Nectar & Soft Clay Subtle Grid Pattern */
+.bg-nectar-grid {
+  background-color: var(--theme-bg, #FAF5EC);
+  background-image: 
+    linear-gradient(to right, rgba(104, 40, 50, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(104, 40, 50, 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Soft Pink Pinstripe Pattern inspired by Nectar reference */
+.bg-nectar-stripes {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--theme-surface, #F7EAE4),
+    var(--theme-surface, #F7EAE4) 14px,
+    #FFFDF9 14px,
+    #FFFDF9 28px
+  );
+}
+
+/* Scalloped Wavy Edge Helpers */
+.scallop-border-bottom {
+  position: relative;
 }
 
 /* Falling petal animation */
@@ -37,17 +62,17 @@
     opacity: 0;
   }
   15% {
-    opacity: 0.8;
+    opacity: 0.75;
   }
   50% {
-    transform: translateY(50vh) rotate(180deg) translateX(25px);
-    opacity: 0.7;
+    transform: translateY(50vh) rotate(180deg) translateX(22px);
+    opacity: 0.65;
   }
   85% {
-    opacity: 0.6;
+    opacity: 0.55;
   }
   100% {
-    transform: translateY(105vh) rotate(360deg) translateX(-20px);
+    transform: translateY(105vh) rotate(360deg) translateX(-18px);
     opacity: 0;
   }
 }
@@ -78,151 +103,59 @@
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-8px);
+    transform: translateY(-7px);
   }
 }
 
 .animate-float-gentle {
-  animation: floatGentle 4.5s ease-in-out infinite;
+  animation: floatGentle 4.8s ease-in-out infinite;
 }
 
-/* Glow Pulse */
-@keyframes pulseGlow {
-  0%, 100% {
-    opacity: 0.45;
-    transform: scale(0.95);
-  }
-  50% {
-    opacity: 0.85;
-    transform: scale(1.08);
-  }
-}
-
-.animate-pulse-glow {
-  animation: pulseGlow 3.5s ease-in-out infinite;
-}
-
-/* Organic botanical sway & flower bloom breathing */
+/* Minimalist Gerbera Breathing & Gentle Rotation */
 @keyframes flowerBreathe {
   0%, 100% {
     transform: scale(1) rotate(0deg);
   }
-  25% {
-    transform: scale(1.03) rotate(0.9deg);
-  }
   50% {
-    transform: scale(1.045) rotate(-0.6deg);
-  }
-  75% {
-    transform: scale(1.02) rotate(0.7deg);
+    transform: scale(1.03) rotate(1.5deg);
   }
 }
 
 .animate-flower-breathe {
-  animation: flowerBreathe 5.5s ease-in-out infinite;
-}
-
-@keyframes petalRipple {
-  0%, 100% {
-    transform: scale(1) rotate(0deg);
-  }
-  50% {
-    transform: scale(1.035) rotate(1.4deg);
-  }
-}
-
-.animate-petal-ripple {
-  animation: petalRipple 4s ease-in-out infinite;
-}
-
-@keyframes fireflyFloat {
-  0%, 100% {
-    transform: translate(0px, 0px) scale(0.85);
-    opacity: 0.35;
-  }
-  33% {
-    transform: translate(12px, -18px) scale(1.25);
-    opacity: 0.95;
-  }
-  66% {
-    transform: translate(-10px, -28px) scale(1);
-    opacity: 0.7;
-  }
-}
-
-.animate-firefly {
-  animation: fireflyFloat 4.2s ease-in-out infinite;
+  animation: flowerBreathe 6s ease-in-out infinite;
 }
 
 @keyframes auraRing {
   0% {
-    transform: scale(0.82);
-    opacity: 0.65;
+    transform: scale(0.86);
+    opacity: 0.55;
   }
-  70% {
-    transform: scale(1.32);
+  75% {
+    transform: scale(1.26);
     opacity: 0;
   }
   100% {
-    transform: scale(1.35);
+    transform: scale(1.3);
     opacity: 0;
   }
 }
 
 .animate-aura-ring {
-  animation: auraRing 3.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  animation: auraRing 4.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
 @keyframes stemSway {
   0%, 100% {
     transform: rotate(0deg);
   }
-  33% {
-    transform: rotate(0.8deg);
-  }
-  66% {
-    transform: rotate(-0.8deg);
+  50% {
+    transform: rotate(1.2deg);
   }
 }
 
 .animate-stem-sway {
   animation: stemSway 6s ease-in-out infinite;
   transform-origin: bottom center;
-}
-
-@keyframes pollenShimmer {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-.animate-pollen-shimmer {
-  animation: pollenShimmer 30s linear infinite;
-  transform-origin: center center;
-}
-
-@keyframes particleAscent {
-  0% {
-    transform: translate(0, 0) scale(0.6);
-    opacity: 0;
-  }
-  30% {
-    opacity: 0.9;
-  }
-  80% {
-    opacity: 0.6;
-  }
-  100% {
-    transform: translate(var(--tw-translate-x, 15px), -65px) scale(1.2);
-    opacity: 0;
-  }
-}
-
-.animate-particle-ascent {
-  animation: particleAscent 2.8s ease-out infinite;
 }
 
 /* Mobile Safe Area and Viewport Helpers */
@@ -246,36 +179,6 @@
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
-}
-
-/* Radiant sunburst glow animation for yellow / radiant flower */
-@keyframes sunburstGlow {
-  0%, 100% {
-    transform: scale(0.95) rotate(0deg);
-    opacity: 0.5;
-  }
-  50% {
-    transform: scale(1.1) rotate(4deg);
-    opacity: 0.85;
-  }
-}
-.animate-sunburst {
-  animation: sunburstGlow 7s ease-in-out infinite;
-}
-
-/* Dewdrop glisten animation */
-@keyframes dewSparkle {
-  0%, 100% {
-    opacity: 0.4;
-    transform: scale(0.9);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.15);
-  }
-}
-.animate-dew-sparkle {
-  animation: dewSparkle 3s ease-in-out infinite;
 }
 
 /* Modal slide up for mobile */

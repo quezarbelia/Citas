@@ -17,13 +17,44 @@ export const specialDatesCatalog: SpecialDatePageInfo[] = [
     day: 10,
     month: 11, // Diciembre (0-indexed)
     year: 2026,
-    title: 'Cita 10 de Diciembre • Elige tu Experiencia',
+    title: '¡Feliz Cumpleaños! • Tu Cita Especial',
     displayDate: '10 de Diciembre, 2026',
-    badgeText: 'Cita Sorpresa',
-    shortDescription: 'Elige entre el Paquete Consentida o el Paquete Cena.',
+    badgeText: 'Feliz Cumpleaños',
+    shortDescription:
+      'Celebremos tu cumpleaños: elige cómo quieres que te consienta en este fin de semana tan especial.',
     routeId: 'dec-10',
   },
 ];
+
+// Helper to get ONLY the next upcoming date (or the closest one if none in the future)
+export function getNextOrClosestSpecialDate(now: Date = new Date()): SpecialDatePageInfo {
+  const sorted = [...specialDatesCatalog].sort((a, b) => {
+    const dateA = new Date(a.year, a.month, a.day, 23, 59, 59).getTime();
+    const dateB = new Date(b.year, b.month, b.day, 23, 59, 59).getTime();
+    return dateA - dateB;
+  });
+
+  const upcoming = sorted.find((sd) => {
+    const targetTime = new Date(sd.year, sd.month, sd.day, 23, 59, 59).getTime();
+    return targetTime >= now.getTime();
+  });
+
+  if (upcoming) return upcoming;
+
+  // Fallback: closest date to 'now'
+  let closest = sorted[sorted.length - 1];
+  let minDiff = Infinity;
+  for (const sd of sorted) {
+    const diff = Math.abs(
+      new Date(sd.year, sd.month, sd.day, 12, 0, 0).getTime() - now.getTime()
+    );
+    if (diff < minDiff) {
+      minDiff = diff;
+      closest = sd;
+    }
+  }
+  return closest;
+}
 
 export const defaultCoupleConfig: CoupleConfig = {
   person1: 'A',

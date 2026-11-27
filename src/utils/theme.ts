@@ -2,50 +2,62 @@ import { ThemePalette } from '../types';
 
 export const predefinedThemes: ThemePalette[] = [
   {
+    id: 'soft-clay-nectar',
+    name: 'Soft Clay & Nectar Editorial',
+    primary: '#682832', // Deep Cocoa Burgundy (Soft Clay & Nectar)
+    secondary: '#F1B5B8', // Playful Blush Pink
+    surface: '#F7EAE4', // Warm Ceramic Arch Pink-Cream
+    accent: '#6E8B74', // Botanical Sage Green
+    accentDark: '#48634E', // Deep Studio Sage
+    bg: '#FAF5EC', // Warm Cream Ceramic Canvas
+    cardBg: '#FFFDF9',
+    text: '#2E1A1E',
+  },
+  {
     id: 'user-palette',
     name: 'Vino & Océano Romántico',
-    primary: '#6C0820', // User request: #6C0820
-    secondary: '#F2AEBC', // User request: #F2AEBC
-    surface: '#F2DCDB', // User request: #F2DCDB
-    accent: '#5A86CB', // User request: #5A86CB
-    accentDark: '#3D5D91', // User request: #3D5D91
-    bg: '#FAF4F4',
+    primary: '#6C0820',
+    secondary: '#F2AEBC',
+    surface: '#F2DCDB',
+    accent: '#5A86CB',
+    accentDark: '#3D5D91',
+    bg: '#FAF6F0',
     cardBg: '#FFFFFF',
     text: '#2A181C',
   },
   {
-    id: 'rose-gold',
-    name: 'Rosa Empolvado & Oro',
-    primary: '#B76E79',
-    secondary: '#F8C8CE',
-    surface: '#FDF0F2',
-    accent: '#D4AF37',
-    accentDark: '#93545D',
-    bg: '#FAF7F2',
+    id: 'nectar-candy',
+    name: 'Nectar Candy & Berry',
+    primary: '#7D1128',
+    secondary: '#F7B2C4',
+    surface: '#FDE8EE',
+    accent: '#D16656',
+    accentDark: '#59091A',
+    bg: '#FFF9F5',
     cardBg: '#FFFFFF',
-    text: '#38282A',
+    text: '#2C1217',
   },
   {
     id: 'botanical-sage',
     name: 'Jardín Botánico & Salvia',
-    primary: '#476947',
-    secondary: '#A5C9A5',
-    surface: '#ECF4EC',
-    accent: '#4B7B94',
-    accentDark: '#2F4F2F',
-    bg: '#F6F9F6',
+    primary: '#4A664C',
+    secondary: '#B2CBB3',
+    surface: '#EDF3EC',
+    accent: '#D68C72',
+    accentDark: '#334934',
+    bg: '#F7F8F4',
     cardBg: '#FFFFFF',
     text: '#1F2E1F',
   },
   {
     id: 'sunset-terracotta',
-    name: 'Atardecer Borgoña & Coral',
-    primary: '#8A283B',
-    secondary: '#F49B90',
-    surface: '#FCEFEB',
-    accent: '#4C7A9E',
-    accentDark: '#5E1B29',
-    bg: '#FAF5F2',
+    name: 'Terracota & Sol Suave',
+    primary: '#8A3A2E',
+    secondary: '#F2B29B',
+    surface: '#FBECE6',
+    accent: '#E3B252',
+    accentDark: '#5E231A',
+    bg: '#FAF5EE',
     cardBg: '#FFFFFF',
     text: '#311D21',
   },
@@ -55,23 +67,11 @@ export const predefinedThemes: ThemePalette[] = [
     primary: '#5E3875',
     secondary: '#CFAEE6',
     surface: '#F5ECFA',
-    accent: '#5282B8',
+    accent: '#6E8B74',
     accentDark: '#3F2252',
-    bg: '#F8F5FB',
+    bg: '#FBF8FC',
     cardBg: '#FFFFFF',
     text: '#261730',
-  },
-  {
-    id: 'sunflower-warm',
-    name: 'Girasol & Ámbar',
-    primary: '#9E5B00',
-    secondary: '#FED166',
-    surface: '#FFF7E6',
-    accent: '#487CA5',
-    accentDark: '#663B00',
-    bg: '#FAF7F2',
-    cardBg: '#FFFFFF',
-    text: '#33220E',
   },
 ];
 

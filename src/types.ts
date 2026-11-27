@@ -1,12 +1,12 @@
 export interface ThemePalette {
   id: string;
   name: string;
-  primary: string; // User: #6C0820
-  secondary: string; // User: #F2AEBC
-  surface: string; // User: #F2DCDB
-  accent: string; // User: #5A86CB
-  accentDark: string; // User: #3D5D91
-  bg: string;
+  primary: string; // e.g. #6C0820 or #69363E
+  secondary: string; // e.g. #F2AEBC or #E8B5B8
+  surface: string; // e.g. #F2DCDB or #F6EAE4
+  accent: string; // e.g. #6E8A6F (Sage) or #5A86CB
+  accentDark: string; // e.g. #4D654E or #3D5D91
+  bg: string; // Warm editorial cream #FAF6EE
   cardBg: string;
   text: string;
 }
@@ -68,3 +68,30 @@ export interface SpecialDatePageInfo {
   routeId: 'sept-14' | 'dec-10';
 }
 
+export type Dec10PackageType = 'consentida' | 'cena';
+
+export type SpaTreatmentType =
+  | 'Masaje relajante'
+  | 'Masaje descontracturante'
+  | 'Facial';
+
+export type DinnerPlaceType = 'Itálico' | "Chili's" | "Italianni's";
+
+export interface Dec10BookingCache {
+  packageType: Dec10PackageType | null;
+  confirmed: boolean;
+  // Consentida options
+  spaTreatment: SpaTreatmentType;
+  friday11Time: string; // e.g. "12:00 PM" .. "5:00 PM"
+  saturday12ManicureTime: string; // e.g. "2:00 PM" .. "5:00 PM"
+  sunday13Plan: string; // "Tarde relajante • Jacuzzi, velas y muchos besos"
+  // Cena / Velada options
+  sunday13DinnerTime: string; // "Domingo 13 a las 3:00 PM"
+  restaurantPlace: DinnerPlaceType;
+  // Extra note & emails
+  loveNote: string;
+  primaryEmail: string;
+  secondaryEmail: string;
+  lastSubmittedAt?: string;
+  emailSentStatus?: 'idle' | 'sending' | 'sent' | 'error';
+}
