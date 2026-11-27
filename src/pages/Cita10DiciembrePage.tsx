@@ -8,13 +8,13 @@ import {
   Palette,
   Clock,
   RefreshCw,
-  Flame,
   CheckCircle2,
   MapPin,
   Gift,
   Ticket,
   Calendar,
   Stars,
+  Bath,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
@@ -47,6 +47,96 @@ interface Cita10DiciembrePageProps {
   onOpenColorPalette: () => void;
 }
 
+// Custom Minimalist Jacuzzi / Hot Tub SVG Illustration with Bubbles & Steam
+const JacuzziIllustration: React.FC<{ className?: string }> = ({
+  className = 'w-12 h-12',
+}) => (
+  <svg
+    className={className}
+    viewBox="0 0 64 64"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    {/* Rising warm steam waves */}
+    <path
+      d="M22 16 C20 12 24 10 22 6"
+      stroke="var(--theme-primary, #682832)"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+    <path
+      d="M32 14 C30 10 34 8 32 4"
+      stroke="var(--theme-primary, #682832)"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+    <path
+      d="M42 16 C40 12 44 10 42 6"
+      stroke="var(--theme-primary, #682832)"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+    {/* Jacuzzi foam bubbles */}
+    <circle
+      cx="18"
+      cy="27"
+      r="4.5"
+      fill="#FFFDF9"
+      stroke="var(--theme-primary, #682832)"
+      strokeWidth="1.8"
+    />
+    <circle
+      cx="27"
+      cy="25"
+      r="5.5"
+      fill="#FFFDF9"
+      stroke="var(--theme-primary, #682832)"
+      strokeWidth="1.8"
+    />
+    <circle
+      cx="37"
+      cy="25"
+      r="5.5"
+      fill="#FFFDF9"
+      stroke="var(--theme-primary, #682832)"
+      strokeWidth="1.8"
+    />
+    <circle
+      cx="46"
+      cy="27"
+      r="4.5"
+      fill="#FFFDF9"
+      stroke="var(--theme-primary, #682832)"
+      strokeWidth="1.8"
+    />
+    {/* Jacuzzi Tub Rim */}
+    <rect
+      x="8"
+      y="29"
+      width="48"
+      height="6"
+      rx="3"
+      fill="#E9C46A"
+      stroke="var(--theme-primary, #682832)"
+      strokeWidth="2"
+    />
+    {/* Jacuzzi Tub Body */}
+    <path
+      d="M12 35 H52 L48 51 C47 54 44 56 40 56 H24 C20 56 17 54 16 51 L12 35 Z"
+      fill="var(--theme-secondary, #F1B5B8)"
+      stroke="var(--theme-primary, #682832)"
+      strokeWidth="2"
+    />
+    {/* Water wave inside tub */}
+    <path
+      d="M18 44 C23 41 29 47 34 44 C39 41 43 47 46 44"
+      stroke="#FFFDF9"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
 const SPA_TREATMENTS: {
   id: SpaTreatmentType;
   title: string;
@@ -56,7 +146,7 @@ const SPA_TREATMENTS: {
   {
     id: 'Masaje relajante',
     title: '1. Masaje relajante',
-    subtitle: 'Aromaterapia suave para liberar tensión y descansar profundo.',
+    subtitle: 'Para liberar tensión y descansar profundo.',
     archBg: '#F7EAE4',
   },
   {
@@ -116,7 +206,7 @@ const DINNER_PLACES: {
   {
     id: "Italianni's",
     name: "3. Italianni's",
-    vibe: 'Clásico romántico a la luz de las velas',
+    vibe: 'Clásico romántico',
     specialty: 'Tradición italiana, pan recién horneado y tiramisú',
     archColor: '#EDF3EC',
   },
@@ -256,7 +346,7 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
       {booking.confirmed ? (
         <main className="w-full max-w-2xl mx-auto px-3.5 sm:px-6 pt-6 sm:pt-10 pb-20 pb-safe relative z-20 flex-1 flex flex-col justify-center">
           <div className="animate-fade-in-slide space-y-6">
-            {/* OFFICIAL BIRTHDAY TICKET CARD (Nectar & Soft Clay Studio Aesthetic) */}
+            {/* OFFICIAL BIRTHDAY TICKET CARD */}
             <div className="relative rounded-[2.2rem] bg-[#FFFDF9] border-2 border-[var(--theme-primary)] shadow-2xl overflow-hidden">
               {/* Top Ticket Stub Header in Deep Burgundy */}
               <div className="bg-[var(--theme-primary)] text-[#FFFDF9] p-6 sm:p-8 text-center relative">
@@ -317,7 +407,7 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                   </div>
                   <div className="w-12 h-12 rounded-2xl bg-[var(--theme-primary)] text-[#FFFDF9] flex items-center justify-center shrink-0 shadow-xs">
                     {booking.packageType === 'consentida' ? (
-                      <Sparkles className="w-6 h-6 text-[#E9C46A]" />
+                      <Bath className="w-6 h-6 text-[#E9C46A]" />
                     ) : (
                       <Utensils className="w-6 h-6 text-[#E9C46A]" />
                     )}
@@ -365,20 +455,20 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                       </div>
                     </div>
 
-                    {/* Domingo 13 */}
-                    <div className="p-4 rounded-2xl bg-[var(--theme-primary)] text-[#FFFDF9] border-2 border-[#E9C46A] flex items-start gap-3.5">
-                      <div className="w-10 h-10 rounded-xl bg-[#E9C46A] text-[#2E1A1E] flex items-center justify-center shrink-0 font-bold text-xs">
-                        Dom 13
+                    {/* Domingo 13: Tarde relajante con Jacuzzi */}
+                    <div className="p-4 rounded-2xl bg-[var(--theme-primary)] text-[#FFFDF9] border-2 border-[#E9C46A] flex items-center gap-3.5">
+                      <div className="w-12 h-12 rounded-2xl bg-[#FAF5EC] flex items-center justify-center shrink-0 border border-[#E9C46A]">
+                        <JacuzziIllustration className="w-9 h-9" />
                       </div>
                       <div className="flex-1">
                         <span className="text-[10px] uppercase tracking-wider font-bold text-[#E9C46A] block">
-                          Domingo 13 • Cierre Especial
+                          Domingo 13 • Jacuzzi & Relax
                         </span>
                         <h3 className="font-serif font-bold text-base sm:text-lg text-[#FFFDF9]">
-                          "Tarde relajante"
+                          "Tarde relajante" • Jacuzzi
                         </h3>
                         <p className="text-xs text-[#F7EAE4] mt-0.5">
-                          🫧 Jacuzzi, 🕯️ velas y 💋 muchos besos
+                          🛁 Jacuzzi, velas y 💋 muchos besos
                         </p>
                       </div>
                     </div>
@@ -432,7 +522,7 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                   </p>
                 </div>
 
-                {/* Decorative Barcode & Actions */}
+                {/* Actions */}
                 <div className="pt-3 border-t border-[#E6D7C8] flex flex-col sm:flex-row items-center justify-between gap-3">
                   <button
                     type="button"
@@ -487,7 +577,7 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
               <p className="text-xs sm:text-sm lg:text-base text-[#F7EAE4]/90 max-w-xl mx-auto leading-relaxed">
                 Elige entre el{' '}
                 <strong className="text-[#E9C46A]">Paquete Consentida</strong>{' '}
-                (Viernes 11, Sábado 12 y Domingo 13) o el{' '}
+                (Viernes 11, Sábado 12 y Domingo 13 con Jacuzzi) o el{' '}
                 <strong className="text-[#F1B5B8]">Paquete Velada</strong>{' '}
                 (Domingo 13 a las 3:00 de la tarde).
               </p>
@@ -510,11 +600,11 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                         : 'bg-[#FFFDF9]/15 text-[#E9C46A]'
                     }`}
                   >
-                    <Sparkles className="w-5 h-5" />
+                    <Bath className="w-5 h-5" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <span className="text-[10px] uppercase tracking-wider font-bold opacity-80 block">
-                      Opción 1 • Spa, Manicure & Relax
+                      Opción 1 • Spa, Manicure & Jacuzzi
                     </span>
                     <span className="font-serif font-bold text-base sm:text-lg block truncate">
                       Paquete Consentida
@@ -795,7 +885,7 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                   </div>
                 </div>
 
-                {/* STEP 3: DOMINGO 13 ("Tarde relajante", Jacuzzi, velas y muchos besos) */}
+                {/* STEP 3: DOMINGO 13 ("Tarde relajante" con Jacuzzi, velas y muchos besos) */}
                 <div className="bg-[var(--theme-primary)] text-[#FFFDF9] rounded-[2rem] p-5 sm:p-6 border-2 border-[#E9C46A] shadow-xl flex flex-col justify-between space-y-5">
                   <div className="space-y-4">
                     <div className="flex items-center justify-between border-b border-[#FFFDF9]/20 pb-3">
@@ -803,8 +893,9 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                         <span className="text-[10px] uppercase tracking-widest font-bold text-[#E9C46A] block">
                           Paso 3 • Domingo 13
                         </span>
-                        <h3 className="font-serif text-lg sm:text-xl font-bold text-[#FFFDF9]">
-                          Tarde Relajante
+                        <h3 className="font-serif text-lg sm:text-xl font-bold text-[#FFFDF9] flex items-center gap-2">
+                          <span>Tarde Relajante</span>
+                          <span>🛁</span>
                         </h3>
                       </div>
                       <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#E9C46A] text-[#2E1A1E]">
@@ -812,18 +903,19 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                       </span>
                     </div>
 
-                    <div className="rounded-t-[3.5rem] rounded-b-3xl bg-[#FAF5EC] text-[#2E1A1E] p-5 text-center space-y-3 border-2 border-[#F1B5B8] shadow-inner">
-                      <div className="flex items-center justify-center gap-2">
+                    <div className="rounded-t-[3.5rem] rounded-b-3xl bg-[#FAF5EC] text-[#2E1A1E] p-5 text-center space-y-3.5 border-2 border-[#F1B5B8] shadow-inner">
+                      {/* Centerpiece Minimalist Jacuzzi Illustration */}
+                      <div className="flex items-center justify-center gap-2.5">
                         <DaisyFlower className="w-6 h-6" />
-                        <div className="w-12 h-12 rounded-full bg-[var(--theme-surface)] flex items-center justify-center border border-[var(--theme-secondary)]">
-                          <Flame className="w-6 h-6 text-[var(--theme-primary)]" />
+                        <div className="w-16 h-16 rounded-2xl bg-[var(--theme-surface)] flex items-center justify-center border-2 border-[var(--theme-primary)] shadow-xs">
+                          <JacuzziIllustration className="w-12 h-12" />
                         </div>
                         <RoseFlower className="w-6 h-6" />
                       </div>
 
                       <div>
                         <span className="text-[10px] uppercase tracking-widest font-bold text-[var(--theme-primary)] block">
-                          Domingo 13 • Para Nosotros
+                          Domingo 13 • Jacuzzi & Relax
                         </span>
                         <h4 className="font-serif text-xl font-bold text-[#2E1A1E] mt-0.5">
                           "Tarde relajante"
@@ -835,39 +927,19 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                         color="var(--theme-primary, #682832)"
                       />
 
-                      <div className="grid grid-cols-1 gap-2 text-left pt-1">
-                        <div className="p-2.5 rounded-xl bg-white border border-[#E6D7C8] flex items-center gap-2.5">
-                          <span className="text-base">🫧</span>
-                          <div>
-                            <span className="text-xs font-bold text-[#2E1A1E] block">
-                              Jacuzzi
-                            </span>
-                            <span className="text-[10.5px] text-stone-500">
-                              Agua calientita y espuma para relajarnos juntos
-                            </span>
+                      <div className="grid grid-cols-1 gap-2.5 text-left pt-1">
+                        {/* Jacuzzi Card */}
+                        <div className="p-3 rounded-2xl bg-white border-2 border-[var(--theme-secondary)] flex items-center gap-3 shadow-2xs">
+                          <div className="w-9 h-9 rounded-xl bg-[var(--theme-surface)] flex items-center justify-center shrink-0">
+                            <Bath className="w-5 h-5 text-[var(--theme-primary)]" />
                           </div>
-                        </div>
-
-                        <div className="p-2.5 rounded-xl bg-white border border-[#E6D7C8] flex items-center gap-2.5">
-                          <span className="text-base">🕯️</span>
                           <div>
-                            <span className="text-xs font-bold text-[#2E1A1E] block">
-                              Velas
+                            <span className="text-xs sm:text-sm font-bold text-[#2E1A1E] block">
+                              Jacuzzi, velas y muchos besos
                             </span>
-                            <span className="text-[10.5px] text-stone-500">
-                              Ambiente íntimo, cálido y romántico a solas
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="p-2.5 rounded-xl bg-white border border-[#E6D7C8] flex items-center gap-2.5">
-                          <span className="text-base">💋</span>
-                          <div>
-                            <span className="text-xs font-bold text-[#2E1A1E] block">
-                              Muchos besos
-                            </span>
-                            <span className="text-[10.5px] text-stone-500">
-                              Abrazaditos y consintiéndote toda la tarde
+                            <span className="text-[11px] text-stone-600">
+                              Agua calientita en el jacuzzi, luz de velas y
+                              muchos besos juntos ❤️
                             </span>
                           </div>
                         </div>
@@ -876,7 +948,7 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                   </div>
 
                   <div className="p-3 rounded-2xl bg-[#FFFDF9]/15 border border-[#FFFDF9]/25 text-xs text-center font-semibold text-[#F7EAE4]">
-                    ✨ Domingo 13: Jacuzzi, velas y muchos besos ✨
+                    🛁 Domingo 13: Jacuzzi, velas y muchos besos 💋
                   </div>
                 </div>
               </div>
@@ -1012,7 +1084,7 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
           )}
 
           {/* =================================================================== */}
-          {/* FINAL WISH BOX & GENERATE TICKET BUTTON (NO EMAILS SHOWN IN UI)     */}
+          {/* FINAL WISH BOX & GENERATE TICKET BUTTON                             */}
           {/* =================================================================== */}
           <section className="max-w-3xl mx-auto rounded-[2rem] bg-[#FFFDF9] border-2 border-[var(--theme-primary)] p-5 sm:p-8 shadow-xl space-y-5">
             <div className="flex items-center justify-between gap-3 border-b border-[#E6D7C8] pb-4">
@@ -1043,7 +1115,7 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
               />
             </div>
 
-            {/* Confirm Button (Automatically sends ticket email in background and locks view to Ticket) */}
+            {/* Confirm Button */}
             <button
               type="button"
               onClick={handleConfirmAndSendTicket}

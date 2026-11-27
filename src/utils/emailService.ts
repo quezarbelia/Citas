@@ -68,7 +68,7 @@ export function formatBookingTicketText(booking: Dec10BookingCache): string {
   const isConsentida = booking.packageType === 'consentida';
   const folio = getTicketFolio(booking);
   const title = isConsentida
-    ? '✨ PAQUETE CONSENTIDA (Fin de Semana de Spa, Manicure & Tarde Relajante)'
+    ? '✨ PAQUETE CONSENTIDA (Spa + Manicure + Tarde Relajante en Jacuzzi)'
     : '🍷 PAQUETE VELADA ROMÁNTICA';
 
   const lines = [
@@ -92,7 +92,7 @@ export function formatBookingTicketText(booking: Dec10BookingCache): string {
       `   • Servicio: Manicure Especial`,
       `   • Horario reservado: Sábado 12 a las ${booking.saturday12ManicureTime}`,
       '',
-      '🕯️ DÍA 3 • DOMINGO 13 (Sorpresa Especial):',
+      '🛁 DÍA 3 • DOMINGO 13 (Tarde Relajante • Jacuzzi):',
       `   • Plan: "Tarde relajante"`,
       `   • Incluye: Jacuzzi, velas y muchos besos ❤️`
     );
@@ -144,10 +144,13 @@ export async function sendBookingEmails(
     _subject: subject,
     _template: 'box',
     _captcha: 'false',
-    '🎟️ FOLIO_TICKET': `#${folio}`,
-    '🎂 OCASIÓN': 'Feliz Cumpleaños • 10 de Diciembre (A&G)',
-    '💝 PAQUETE_SELECCIONADO': isConsentida
-      ? '✨ Paquete Consentida (Spa + Manicure + Tarde Relajante)'
+    name: 'Cita de Cumpleaños A&G',
+    email: primary,
+    message: ticketText,
+    Folio_Ticket: `#${folio}`,
+    Ocasion: 'Feliz Cumpleaños • 10 de Diciembre (A&G)',
+    Paquete_Seleccionado: isConsentida
+      ? '✨ Paquete Consentida (Spa + Manicure + Tarde Relajante en Jacuzzi)'
       : '🍷 Paquete Velada Romántica',
   };
 
@@ -160,69 +163,82 @@ export async function sendBookingEmails(
   }
 
   if (isConsentida) {
-    payload['🌸 VIERNES_11_SPA'] = `${booking.spaTreatment} — Horario: ${booking.friday11Time}`;
-    payload['💅 SÁBADO_12_MANICURE'] = `Cita de Manicure — Horario: ${booking.saturday12ManicureTime}`;
-    payload['🕯️ DOMINGO_13_PLAN'] =
-      '"Tarde relajante" — Jacuzzi, velas y muchos besos ❤️';
+    payload.Viernes_11_Spa = `${booking.spaTreatment} — Horario: ${booking.friday11Time}`;
+    payload.Sabado_12_Manicure = `Cita de Manicure — Horario: ${booking.saturday12ManicureTime}`;
+    payload.Domingo_13_Tarde_Relajante =
+      'Tarde relajante: Jacuzzi, velas y muchos besos ❤️';
   } else {
-    payload['🗓️ FECHA_Y_HORA_VELADA'] = 'Domingo 13 a las 3:00 de la tarde';
-    payload['🍽️ LUGAR_PARA_COMER'] = booking.restaurantPlace;
+    payload.Fecha_y_Hora_Velada = 'Domingo 13 a las 3:00 de la tarde';
+    payload.Lugar_Para_Comer = booking.restaurantPlace;
   }
 
-  payload['🌠 DESEO_O_ALGO_ESPECIAL'] =
-    booking.loveNote.trim() || 'Sin nota adicional';
-  payload['🎫 TICKET_COMPLETO'] = ticketText;
+  payload.Deseo_o_Algo_Especial =
+    booking.loveNote.trim() || 'Que pasemos un cumpleaños hermoso juntos ❤️';
 
-  try {
-    // 1. Send JSON request to FormSubmit AJAX endpoint
-    const response = await fetch(`https://formsubmit.co/ajax/${primary}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify(payload),
-    });
+  // Helper to send via FormData + JSON fallback so FormSubmit accepts it from any browser/domain
+  const postToEmail = async (recipientEmail: string): Promise<boolean> => {
+    const origin =
+      typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : 'https://nuestras-citas-a-g.vercel.app';
 
-    // 2. If secondary email is configured, also trigger direct delivery
-    if (
-      secondary &&
-      secondary.includes('@') &&
-      secondary.toLowerCase() !== primary.toLowerCase()
-    ) {
-      fetch(`https://formsubmit.co/ajax/${secondary}`, {
+    try {
+      const formData = new FormData();
+      Object.entries(payload).forEach(([k, v]) => formData.append(k, v));
+
+      const res = await fetch(`https://formsubmit.co/ajax/${recipientEmail}`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
           Accept: 'application/json',
         },
-        body: JSON.stringify(payload),
-      }).catch(() => {});
+        referrerPolicy: 'origin',
+        body: formData,
+      });
+
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (data && (data.success === 'true' || data.success === true)) {
+          return true;
+        }
+        return true;
+      }
+    } catch {
+      // Fall through to JSON attempt
     }
 
-    if (response.ok) {
-      return {
-        ok: true,
-        message: '¡Tu Ticket de Cumpleaños ha sido confirmado y enviado!',
-      };
+    try {
+      const resJson = await fetch(
+        `https://formsubmit.co/ajax/${recipientEmail}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            Origin: origin,
+          },
+          body: JSON.stringify(payload),
+        }
+      );
+      return resJson.ok;
+    } catch {
+      return false;
     }
+  };
 
-    // Fallback with FormData if JSON was rejected
-    const formData = new FormData();
-    Object.entries(payload).forEach(([k, v]) => formData.append(k, v));
-    const fallbackRes = await fetch(`https://formsubmit.co/ajax/${primary}`, {
-      method: 'POST',
-      body: formData,
-    });
+  const sentPrimary = await postToEmail(primary);
 
-    return {
-      ok: fallbackRes.ok,
-      message: '¡Tu Ticket de Cumpleaños quedó guardado y confirmado!',
-    };
-  } catch {
-    return {
-      ok: false,
-      message: '¡Tu Ticket de Cumpleaños quedó guardado en tu dispositivo!',
-    };
+  if (
+    secondary &&
+    secondary.includes('@') &&
+    secondary.toLowerCase() !== primary.toLowerCase()
+  ) {
+    postToEmail(secondary).catch(() => {});
   }
+
+  return {
+    ok: sentPrimary,
+    message: sentPrimary
+      ? '¡Tu Ticket de Cumpleaños ha sido confirmado y enviado!'
+      : '¡Tu Ticket de Cumpleaños quedó guardado y confirmado!',
+  };
 }
