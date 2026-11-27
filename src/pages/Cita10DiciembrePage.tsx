@@ -15,6 +15,7 @@ import {
   Calendar,
   Stars,
   Bath,
+  Download,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
@@ -39,6 +40,7 @@ import {
   saveDec10BookingCache,
   sendBookingEmails,
   getTicketFolio,
+  generateTicketImageBlob,
 } from '../utils/emailService';
 
 interface Cita10DiciembrePageProps {
@@ -266,6 +268,17 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
       confirmed: true,
       emailSentStatus: res.ok ? 'sent' : 'error',
     });
+  };
+
+  const handleDownloadTicketPng = async () => {
+    const { dataUrl } = await generateTicketImageBlob(booking);
+    if (!dataUrl) return;
+    const link = document.createElement('a');
+    link.href = dataUrl;
+    link.download = `Ticket_Cumpleanos_${getTicketFolio(booking)}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   const ticketFolio = getTicketFolio(booking);
@@ -522,7 +535,7 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                   </p>
                 </div>
 
-                {/* Actions */}
+                {/* Actions: Download Ticket Image + Modify + Back */}
                 <div className="pt-3 border-t border-[#E6D7C8] flex flex-col sm:flex-row items-center justify-between gap-3">
                   <button
                     type="button"
@@ -533,13 +546,24 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                     <span>Modificar mi elección</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={onBackToHero}
-                    className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[var(--theme-primary)] text-[#FFFDF9] text-xs font-bold shadow-sm hover:opacity-95 transition cursor-pointer"
-                  >
-                    Volver al Inicio
-                  </button>
+                  <div className="flex flex-col xs:flex-row items-center gap-2 w-full sm:w-auto">
+                    <button
+                      type="button"
+                      onClick={handleDownloadTicketPng}
+                      className="w-full xs:w-auto px-4 py-2.5 rounded-xl bg-[#FAF5EC] border border-[var(--theme-primary)] text-[var(--theme-primary)] text-xs font-bold shadow-2xs hover:bg-[var(--theme-surface)] transition flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Descargar Imagen del Ticket</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={onBackToHero}
+                      className="w-full xs:w-auto px-5 py-2.5 rounded-xl bg-[var(--theme-primary)] text-[#FFFDF9] text-xs font-bold shadow-sm hover:opacity-95 transition cursor-pointer"
+                    >
+                      Volver al Inicio
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1128,7 +1152,7 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
               <Ticket className="w-5 h-5 text-[#E9C46A]" />
               <span>
                 {booking.emailSentStatus === 'sending'
-                  ? 'Generando tu Ticket de Cumpleaños...'
+                  ? 'Generando y enviando tu Ticket...'
                   : 'Confirmar y Obtener mi Ticket de Cumpleaños'}
               </span>
             </button>

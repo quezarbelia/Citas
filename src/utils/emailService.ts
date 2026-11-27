@@ -64,69 +64,381 @@ export function saveDec10BookingCache(data: Dec10BookingCache): void {
   }
 }
 
-export function formatBookingTicketText(booking: Dec10BookingCache): string {
-  const isConsentida = booking.packageType === 'consentida';
-  const folio = getTicketFolio(booking);
-  const title = isConsentida
-    ? '✨ PAQUETE CONSENTIDA (Spa + Manicure + Tarde Relajante en Jacuzzi)'
-    : '🍷 PAQUETE VELADA ROMÁNTICA';
+// Helper to draw rounded rectangle on HTML5 Canvas
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number
+) {
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + width - radius, y);
+  ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+  ctx.lineTo(x + width, y + height - radius);
+  ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+  ctx.lineTo(x + radius, y + height);
+  ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
+}
 
-  const lines = [
-    '╔══════════════════════════════════════════════╗',
-    '   🎟️ TICKET OFICIAL DE CUMPLEAÑOS • 10 DIC   ',
-    '                 A & G • CITA                 ',
-    '╚══════════════════════════════════════════════╝',
-    `Folio del Ticket: #${folio}`,
-    `Ocasión: ¡Feliz Cumpleaños! (10 de Diciembre)`,
-    `Experiencia Elegida: ${title}`,
-    '------------------------------------------------',
-  ];
+/**
+ * Generates an exact visual replica of the Ticket Oficial de Cumpleaños on an HTML5 Canvas
+ * and returns a high-resolution PNG Blob + DataURL so it can be attached to the email and downloaded.
+ */
+export async function generateTicketImageBlob(
+  booking: Dec10BookingCache
+): Promise<{ blob: Blob | null; dataUrl: string }> {
+  if (typeof document === 'undefined') {
+    return { blob: null, dataUrl: '' };
+  }
+
+  const canvas = document.createElement('canvas');
+  const W = 800;
+  const H = 1040;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return { blob: null, dataUrl: '' };
+
+  const isConsentida = booking.packageType !== 'cena';
+  const folio = getTicketFolio(booking);
+
+  // 1. Editorial Warm Cream Grid Background (#FAF5EC)
+  ctx.fillStyle = '#FAF5EC';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = 'rgba(104, 40, 50, 0.055)';
+  ctx.lineWidth = 1;
+  for (let gx = 0; gx < W; gx += 32) {
+    ctx.beginPath();
+    ctx.moveTo(gx, 0);
+    ctx.lineTo(gx, H);
+    ctx.stroke();
+  }
+  for (let gy = 0; gy < H; gy += 32) {
+    ctx.beginPath();
+    ctx.moveTo(0, gy);
+    ctx.lineTo(W, gy);
+    ctx.stroke();
+  }
+
+  // 2. Main Ticket Outer Card (#FFFDF9 with #682832 border)
+  const cardX = 48;
+  const cardY = 40;
+  const cardW = W - 96;
+  const cardH = H - 80;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(46, 26, 30, 0.14)';
+  ctx.shadowBlur = 28;
+  ctx.shadowOffsetY = 10;
+  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 38);
+  ctx.fillStyle = '#FFFDF9';
+  ctx.fill();
+  ctx.restore();
+
+  // 3. Top Deep Burgundy Header (#682832)
+  const headerH = 265;
+  ctx.save();
+  drawRoundedRect(ctx, cardX, cardY, cardW, headerH, 36);
+  ctx.fillStyle = '#682832';
+  ctx.fill();
+  // Square bottom of header
+  ctx.fillRect(cardX, cardY + headerH - 36, cardW, 36);
+  ctx.restore();
+
+  // Outer Border of entire Ticket
+  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 38);
+  ctx.strokeStyle = '#682832';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Perforated Ticket Side Cutouts
+  const cutY = cardY + headerH;
+  [cardX, cardX + cardW].forEach((cx) => {
+    ctx.beginPath();
+    ctx.arc(cx, cutY, 18, 0, Math.PI * 2);
+    ctx.fillStyle = '#FAF5EC';
+    ctx.fill();
+    ctx.strokeStyle = '#682832';
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+  });
+
+  // 4. Minimalist Gerbera Emblem inside Arch Pedestal in Header
+  const archW = 84;
+  const archH = 88;
+  const archX = W / 2 - archW / 2;
+  const archY = cardY + 22;
+
+  drawRoundedRect(ctx, archX, archY, archW, archH, 36);
+  ctx.fillStyle = '#FAF5EC';
+  ctx.fill();
+  ctx.strokeStyle = '#E9C46A';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Draw Minimalist Gerbera Petals at center of Arch
+  const flX = W / 2;
+  const flY = archY + 44;
+  for (let i = 0; i < 12; i++) {
+    const angle = (i * 30 * Math.PI) / 180;
+    ctx.save();
+    ctx.translate(flX, flY);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.ellipse(0, -16, 5.5, 13, 0, 0, Math.PI * 2);
+    ctx.fillStyle = i % 2 === 0 ? '#682832' : '#F1B5B8';
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.arc(flX, flY, 9, 0, Math.PI * 2);
+  ctx.fillStyle = '#E9C46A';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(flX, flY, 4.5, 0, Math.PI * 2);
+  ctx.fillStyle = '#682832';
+  ctx.fill();
+
+  // 5. Golden Folio Badge Pill
+  const pillW = 240;
+  const pillH = 30;
+  const pillX = W / 2 - pillW / 2;
+  const pillY = archY + archH + 14;
+  drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 15);
+  ctx.fillStyle = '#E9C46A';
+  ctx.fill();
+
+  ctx.fillStyle = '#2E1A1E';
+  ctx.font = 'bold 13px "Plus Jakarta Sans", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`TICKET OFICIAL #${folio}`, W / 2, pillY + 20);
+
+  // Header Title & Subtitle
+  ctx.fillStyle = '#FFFDF9';
+  ctx.font = 'bold 32px Georgia, "Playfair Display", serif';
+  ctx.fillText('¡Feliz Cumpleaños, Mi Amor!', W / 2, pillY + 64);
+
+  ctx.fillStyle = '#F7EAE4';
+  ctx.font = '15px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(
+    '10 de Diciembre • Tu elección quedó reservada y confirmada',
+    W / 2,
+    pillY + 92
+  );
+
+  // 6. Perforated Dashed Divider Strip
+  const stripY = cardY + headerH;
+  const stripH = 44;
+  ctx.fillStyle = '#FAF5EC';
+  ctx.fillRect(cardX + 4, stripY, cardW - 8, stripH);
+
+  ctx.setLineDash([8, 6]);
+  ctx.strokeStyle = 'rgba(104, 40, 50, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cardX + 24, stripY + stripH);
+  ctx.lineTo(cardX + cardW - 24, stripY + stripH);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#682832';
+  ctx.font = 'bold 13px "Plus Jakarta Sans", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('EXPERIENCIA SELECCIONADA', cardX + 36, stripY + 27);
+
+  ctx.fillStyle = '#15803D';
+  ctx.textAlign = 'right';
+  ctx.fillText('✓ CONFIRMADO', cardX + cardW - 36, stripY + 27);
+
+  // 7. Selected Package Banner Box
+  let curY = stripY + stripH + 26;
+  const innerX = cardX + 36;
+  const innerW = cardW - 72;
+
+  drawRoundedRect(ctx, innerX, curY, innerW, 88, 22);
+  ctx.fillStyle = '#F7EAE4';
+  ctx.fill();
+  ctx.strokeStyle = '#F1B5B8';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#682832';
+  ctx.font = 'bold 12px "Plus Jakarta Sans", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('TU REGALO ELEGIDO', innerX + 24, curY + 30);
+
+  ctx.fillStyle = '#2E1A1E';
+  ctx.font = 'bold 26px Georgia, "Playfair Display", serif';
+  ctx.fillText(
+    isConsentida ? '✨ Paquete Consentida' : '🍷 Paquete Velada Romántica',
+    innerX + 24,
+    curY + 64
+  );
+
+  curY += 110;
+
+  // 8. Itinerary Rows
+  const drawItineraryCard = (
+    badge: string,
+    badgeBg: string,
+    boxBg: string,
+    boxBorder: string,
+    labelColor: string,
+    topLabel: string,
+    mainTitle: string,
+    subText: string,
+    isDarkBox = false
+  ) => {
+    const boxH = 100;
+    drawRoundedRect(ctx, innerX, curY, innerW, boxH, 22);
+    ctx.fillStyle = boxBg;
+    ctx.fill();
+    ctx.strokeStyle = boxBorder;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Left Day Badge
+    drawRoundedRect(ctx, innerX + 18, curY + 20, 62, 60, 16);
+    ctx.fillStyle = badgeBg;
+    ctx.fill();
+
+    ctx.fillStyle = isDarkBox ? '#2E1A1E' : '#FFFDF9';
+    ctx.font = 'bold 14px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(badge, innerX + 49, curY + 55);
+
+    // Text Content
+    const textX = innerX + 98;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = labelColor;
+    ctx.font = 'bold 12px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(topLabel.toUpperCase(), textX, curY + 28);
+
+    ctx.fillStyle = isDarkBox ? '#FFFDF9' : '#2E1A1E';
+    ctx.font = 'bold 21px Georgia, "Playfair Display", serif';
+    ctx.fillText(mainTitle, textX, curY + 56);
+
+    ctx.fillStyle = isDarkBox ? '#F7EAE4' : labelColor;
+    ctx.font = 'bold 14px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(subText, textX, curY + 80);
+
+    curY += boxH + 16;
+  };
 
   if (isConsentida) {
-    lines.push(
-      '🌸 DÍA 1 • VIERNES 11 (Spa & Cuidado):',
-      `   • Tratamiento: ${booking.spaTreatment}`,
-      `   • Horario reservado: Viernes 11 a las ${booking.friday11Time}`,
-      '',
-      '💅 DÍA 2 • SÁBADO 12 (Manicure):',
-      `   • Servicio: Manicure Especial`,
-      `   • Horario reservado: Sábado 12 a las ${booking.saturday12ManicureTime}`,
-      '',
-      '🛁 DÍA 3 • DOMINGO 13 (Tarde Relajante • Jacuzzi):',
-      `   • Plan: "Tarde relajante"`,
-      `   • Incluye: Jacuzzi, velas y muchos besos ❤️`
+    drawItineraryCard(
+      'Vie 11',
+      '#682832',
+      '#FAF5EC',
+      '#E6D7C8',
+      '#682832',
+      'Viernes 11 • Spa & Cuidado',
+      booking.spaTreatment,
+      `⏰ Horario reservado: ${booking.friday11Time}`
+    );
+
+    drawItineraryCard(
+      'Sáb 12',
+      '#48634E',
+      '#EDF3EC',
+      '#B2CBB3',
+      '#48634E',
+      'Sábado 12 • Tus Manos',
+      'Cita de Manicure 💅',
+      `⏰ Horario reservado: ${booking.saturday12ManicureTime}`
+    );
+
+    drawItineraryCard(
+      'Dom 13',
+      '#E9C46A',
+      '#682832',
+      '#E9C46A',
+      '#E9C46A',
+      'Domingo 13 • Jacuzzi & Relax',
+      '"Tarde relajante" • Jacuzzi',
+      '🛁 Jacuzzi, velas y muchos besos',
+      true
     );
   } else {
-    lines.push(
-      '🗓️ FECHA Y HORA DE LA VELADA:',
-      `   • Domingo 13 a las 3:00 de la tarde`,
-      '',
-      '🍽️ RESTAURANTE ELEGIDO PARA IR A COMER:',
-      `   • Lugar: ${booking.restaurantPlace}`
+    drawItineraryCard(
+      'Dom 13',
+      '#682832',
+      '#FAF5EC',
+      '#E6D7C8',
+      '#682832',
+      'Fecha y Horario de nuestra Velada',
+      'Domingo 13 a las 3:00 de la tarde',
+      '⏰ 3:00 PM Reservado para nosotros'
+    );
+
+    drawItineraryCard(
+      'Cena',
+      '#48634E',
+      '#EDF3EC',
+      '#B2CBB3',
+      '#48634E',
+      'Lugar elegido para ir a comer',
+      `🍽️ ${booking.restaurantPlace}`,
+      'Brindis, platillos deliciosos y postre juntos'
     );
   }
 
-  lines.push('------------------------------------------------');
-  lines.push(
-    '🌠 DESEO O ALGO ESPECIAL PARA TI:',
-    `   "${
-      booking.loveNote.trim()
-        ? booking.loveNote.trim()
-        : 'Que pasemos un cumpleaños inolvidable juntos ❤️'
-    }"`
-  );
-  lines.push(
-    '------------------------------------------------',
-    `Emitido el: ${new Date().toLocaleString('es-MX')}`,
-    '¡Preparado con todo mi amor para consentirte!'
+  // 9. Special Wish / Desire Box
+  const wishH = 92;
+  drawRoundedRect(ctx, innerX, curY + 4, innerW, wishH, 20);
+  ctx.fillStyle = '#FAF5EC';
+  ctx.fill();
+  ctx.setLineDash([6, 5]);
+  ctx.strokeStyle = 'rgba(104, 40, 50, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#682832';
+  ctx.font = 'bold 12px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(
+    '✨ TU DESEO O ALGO ESPECIAL PARA TI:',
+    innerX + 22,
+    curY + 32
   );
 
-  return lines.join('\n');
+  const wishNote = booking.loveNote.trim()
+    ? `"${booking.loveNote.trim()}"`
+    : '"Disfrutar mucho nuestro día juntos ♥"';
+
+  ctx.fillStyle = '#2E1A1E';
+  ctx.font = 'italic 16px Georgia, "Playfair Display", serif';
+  ctx.fillText(wishNote.slice(0, 68), innerX + 22, curY + 64);
+
+  // Footer inside Ticket
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#682832';
+  ctx.font = 'bold 12px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(
+    'A&G • HECHO CON TODO MI AMOR PARA CONSENTIRTE • 10 DE DICIEMBRE',
+    W / 2,
+    cardY + cardH - 22
+  );
+
+  const dataUrl = canvas.toDataURL('image/png');
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob((b) => resolve(b), 'image/png', 0.95)
+  );
+
+  return { blob, dataUrl };
 }
 
 export async function sendBookingEmails(
   booking: Dec10BookingCache
-): Promise<{ ok: boolean; message: string }> {
+): Promise<{ ok: boolean; message: string; ticketDataUrl?: string }> {
   const primary = PRIMARY_RECIPIENT_EMAIL.trim();
   const secondary = (
     booking.secondaryEmail || DEFAULT_SECONDARY_RECIPIENT_EMAIL
@@ -134,24 +446,27 @@ export async function sendBookingEmails(
 
   const isConsentida = booking.packageType === 'consentida';
   const folio = getTicketFolio(booking);
+
+  // Clean, personal subject line without spam trigger symbols so Gmail routes to Primary Inbox
   const subject = isConsentida
-    ? `🎟️ Ticket #${folio} • Feliz Cumpleaños: Paquete Consentida (${booking.spaTreatment})`
-    : `🎟️ Ticket #${folio} • Feliz Cumpleaños: Velada en ${booking.restaurantPlace} (Dom 3:00 PM)`;
+    ? `Confirmacion de cita 10 de Diciembre - Paquete Consentida (${folio})`
+    : `Confirmacion de cita 10 de Diciembre - Velada en ${booking.restaurantPlace} (${folio})`;
 
-  const ticketText = formatBookingTicketText(booking);
+  // Generate exact visual PNG image of the Ticket as shown on the page
+  const { blob: ticketBlob, dataUrl: ticketDataUrl } =
+    await generateTicketImageBlob(booking);
 
-  const payload: Record<string, string> = {
+  // Clean, conversational fields using _template = 'table' (least spammy template in FormSubmit)
+  const fields: Record<string, string> = {
     _subject: subject,
-    _template: 'box',
+    _template: 'table',
     _captcha: 'false',
-    name: 'Cita de Cumpleaños A&G',
-    email: primary,
-    message: ticketText,
-    Folio_Ticket: `#${folio}`,
-    Ocasion: 'Feliz Cumpleaños • 10 de Diciembre (A&G)',
-    Paquete_Seleccionado: isConsentida
-      ? '✨ Paquete Consentida (Spa + Manicure + Tarde Relajante en Jacuzzi)'
-      : '🍷 Paquete Velada Romántica',
+    _replyto: primary,
+    Folio_del_Ticket: folio,
+    Ocasion: 'Feliz Cumpleanos - 10 de Diciembre (A&G)',
+    Experiencia_Elegida: isConsentida
+      ? 'Paquete Consentida (Viernes 11, Sabado 12 y Domingo 13)'
+      : 'Paquete Velada Romantica (Domingo 13 a las 3:00 PM)',
   };
 
   if (
@@ -159,32 +474,37 @@ export async function sendBookingEmails(
     secondary.includes('@') &&
     secondary.toLowerCase() !== primary.toLowerCase()
   ) {
-    payload._cc = secondary;
+    fields._cc = secondary;
   }
 
   if (isConsentida) {
-    payload.Viernes_11_Spa = `${booking.spaTreatment} — Horario: ${booking.friday11Time}`;
-    payload.Sabado_12_Manicure = `Cita de Manicure — Horario: ${booking.saturday12ManicureTime}`;
-    payload.Domingo_13_Tarde_Relajante =
-      'Tarde relajante: Jacuzzi, velas y muchos besos ❤️';
+    fields.Viernes_11_Spa = `${booking.spaTreatment} a las ${booking.friday11Time}`;
+    fields.Sabado_12_Manicure = `Cita de Manicure a las ${booking.saturday12ManicureTime}`;
+    fields.Domingo_13_Tarde_Relajante =
+      'Tarde relajante: Jacuzzi, velas y muchos besos';
   } else {
-    payload.Fecha_y_Hora_Velada = 'Domingo 13 a las 3:00 de la tarde';
-    payload.Lugar_Para_Comer = booking.restaurantPlace;
+    fields.Fecha_y_Hora_Velada = 'Domingo 13 a las 3:00 de la tarde';
+    fields.Restaurante_Elegido = booking.restaurantPlace;
   }
 
-  payload.Deseo_o_Algo_Especial =
-    booking.loveNote.trim() || 'Que pasemos un cumpleaños hermoso juntos ❤️';
+  fields.Deseo_o_Algo_Especial =
+    booking.loveNote.trim() || 'Disfrutar mucho nuestro dia juntos';
 
-  // Helper to send via FormData + JSON fallback so FormSubmit accepts it from any browser/domain
-  const postToEmail = async (recipientEmail: string): Promise<boolean> => {
-    const origin =
-      typeof window !== 'undefined' && window.location?.origin
-        ? window.location.origin
-        : 'https://nuestras-citas-a-g.vercel.app';
-
+  const postTicketToRecipient = async (
+    recipientEmail: string
+  ): Promise<boolean> => {
     try {
       const formData = new FormData();
-      Object.entries(payload).forEach(([k, v]) => formData.append(k, v));
+      Object.entries(fields).forEach(([k, v]) => formData.append(k, v));
+
+      // Attach the actual PNG image of the Ticket so it displays inside the email!
+      if (ticketBlob) {
+        formData.append(
+          'attachment',
+          ticketBlob,
+          `Ticket_Cumpleanos_${folio}.png`
+        );
+      }
 
       const res = await fetch(`https://formsubmit.co/ajax/${recipientEmail}`, {
         method: 'POST',
@@ -195,15 +515,9 @@ export async function sendBookingEmails(
         body: formData,
       });
 
-      if (res.ok) {
-        const data = await res.json().catch(() => ({}));
-        if (data && (data.success === 'true' || data.success === true)) {
-          return true;
-        }
-        return true;
-      }
+      if (res.ok) return true;
     } catch {
-      // Fall through to JSON attempt
+      // Fallback without binary attachment if needed
     }
 
     try {
@@ -214,9 +528,8 @@ export async function sendBookingEmails(
           headers: {
             'Content-Type': 'application/json',
             Accept: 'application/json',
-            Origin: origin,
           },
-          body: JSON.stringify(payload),
+          body: JSON.stringify(fields),
         }
       );
       return resJson.ok;
@@ -225,20 +538,21 @@ export async function sendBookingEmails(
     }
   };
 
-  const sentPrimary = await postToEmail(primary);
+  const sentPrimary = await postTicketToRecipient(primary);
 
   if (
     secondary &&
     secondary.includes('@') &&
     secondary.toLowerCase() !== primary.toLowerCase()
   ) {
-    postToEmail(secondary).catch(() => {});
+    postTicketToRecipient(secondary).catch(() => {});
   }
 
   return {
     ok: sentPrimary,
+    ticketDataUrl,
     message: sentPrimary
-      ? '¡Tu Ticket de Cumpleaños ha sido confirmado y enviado!'
+      ? '¡Tu Ticket de Cumpleaños ha sido confirmado y enviado con su imagen!'
       : '¡Tu Ticket de Cumpleaños quedó guardado y confirmado!',
   };
 }
