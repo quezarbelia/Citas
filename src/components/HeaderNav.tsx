@@ -41,7 +41,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
               {coupleConfig.anniversaryDisplay}
             </span>
             <span className="text-[9.5px] sm:text-[10px] text-[var(--theme-primary)] uppercase tracking-widest block font-bold">
-              Nuestro Aniversario
+              Nuestra Cita
             </span>
           </div>
         </div>

@@ -1,4 +1,29 @@
-import { Memory, ChecklistItem, MysteryClue, CoupleConfig } from '../types';
+import { Memory, ChecklistItem, MysteryClue, CoupleConfig, SpecialDatePageInfo } from '../types';
+
+export const specialDatesCatalog: SpecialDatePageInfo[] = [
+  {
+    dateKey: '09-14',
+    day: 14,
+    month: 8, // Septiembre (0-indexed)
+    year: 2026,
+    title: 'Nuestra Cita • Una Gerbera',
+    displayDate: '14 de Septiembre, 2026',
+    badgeText: 'Cita Especial',
+    shortDescription: 'Carta, recuerdos, coordenadas y tu canción especial.',
+    routeId: 'sept-14',
+  },
+  {
+    dateKey: '12-10',
+    day: 10,
+    month: 11, // Diciembre (0-indexed)
+    year: 2026,
+    title: 'Cita 10 de Diciembre • Elige tu Experiencia',
+    displayDate: '10 de Diciembre, 2026',
+    badgeText: 'Cita Sorpresa',
+    shortDescription: 'Elige entre el Paquete Consentida o el Paquete Cena.',
+    routeId: 'dec-10',
+  },
+];
 
 export const defaultCoupleConfig: CoupleConfig = {
   person1: 'A',
@@ -50,8 +75,8 @@ export const defaultMemories: Memory[] = [
   },
   {
     id: '4',
-    title: 'Aniversario',
-    subtitle: 'Primer aniversario ✨',
+    title: 'Nuestra Cita',
+    subtitle: 'Cita inolvidable ✨',
     date: '5 Jul 2025',
     note: 'Cada día que pasa me enamoro más de ti, eres la mejor persona del mundo y no puedo imaginar mi vida sin ti.',
     imageUrl: 'https://drive.google.com/file/d/1d_INg2kiWzGkbmJPH5aXVcsA5XmhnwOe/view?usp=sharing',

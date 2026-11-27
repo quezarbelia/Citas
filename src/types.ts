@@ -56,3 +56,15 @@ export interface CoupleConfig {
   songAudioSrc?: string;
 }
 
+export interface SpecialDatePageInfo {
+  dateKey: string; // Format: "YYYY-MM-DD" or "MM-DD"
+  day: number;
+  month: number; // 0-11 (8 = Septiembre, 11 = Diciembre)
+  year: number;
+  title: string;
+  displayDate: string;
+  badgeText: string;
+  shortDescription: string;
+  routeId: 'sept-14' | 'dec-10';
+}
+

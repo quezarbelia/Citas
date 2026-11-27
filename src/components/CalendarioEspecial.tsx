@@ -140,7 +140,7 @@ export const CalendarioEspecial: React.FC<CalendarioEspecialProps> = ({ coupleCo
           </div>
           <div>
             <p className="text-xs sm:text-sm font-serif font-bold text-stone-800">
-              14 de Septiembre, 2026: Nuestro Día
+              14 de Septiembre, 2026: Nuestra Cita
             </p>
             <p className="text-[11px] text-stone-600 mt-0.5">
               Un momento especial reservado exclusivamente para abrazarnos, estar juntitos y disfrutarnos.

@@ -29,6 +29,21 @@ export const GerberaDaisy: React.FC<GerberaDaisyProps> = ({
 
   const [sparkles, setSparkles] = useState<SparkleParticle[]>([]);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const [pulseWave, setPulseWave] = useState(false);
+
+  // Ambient floating pollen / firefly particles around the Gerbera
+  const ambientFireflies = useMemo(
+    () => [
+      { id: 1, left: '12%', top: '18%', size: 6, delay: '0s', color: '#F5D061' },
+      { id: 2, left: '84%', top: '22%', size: 7, delay: '0.8s', color: '#F2AEBC' },
+      { id: 3, left: '18%', top: '66%', size: 5, delay: '1.6s', color: '#FFF2F4' },
+      { id: 4, left: '80%', top: '62%', size: 6.5, delay: '2.3s', color: '#F5D061' },
+      { id: 5, left: '48%', top: '6%', size: 5.5, delay: '1.2s', color: '#F2AEBC' },
+      { id: 6, left: '8%', top: '42%', size: 5, delay: '2.9s', color: '#D4AF37' },
+      { id: 7, left: '89%', top: '44%', size: 5.5, delay: '0.4s', color: '#FFF7F9' },
+    ],
+    []
+  );
 
   // 28 outer ray petals radiating in full circle for ultra-rich flower density
   const outerPetalAngles = useMemo(() => Array.from({ length: 28 }, (_, i) => (i * 360) / 28), []);
@@ -71,7 +86,9 @@ export const GerberaDaisy: React.FC<GerberaDaisyProps> = ({
         color: sparkleColors[Math.floor(Math.random() * sparkleColors.length)],
       };
 
-      setSparkles((prev) => [...prev.slice(-6), newSpark]);
+      setSparkles((prev) => [...prev.slice(-8), newSpark]);
+      setPulseWave(true);
+      setTimeout(() => setPulseWave(false), 700);
       setTimeout(() => {
         setSparkles((prev) => prev.filter((s) => s.id !== newSpark.id));
       }, 950);
@@ -144,16 +161,52 @@ export const GerberaDaisy: React.FC<GerberaDaisyProps> = ({
       <div
         className="absolute rounded-full pointer-events-none transition-all duration-700 blur-2xl -z-10 animate-sunburst"
         style={{
-          width: `${145 + progress * 135}px`,
-          height: `${145 + progress * 135}px`,
+          width: `${150 + progress * 140}px`,
+          height: `${150 + progress * 140}px`,
           background: `radial-gradient(circle, var(--theme-secondary, #F2AEBC) 0%, var(--theme-primary, #6C0820) 65%, transparent 100%)`,
-          opacity: 0.3 + progress * 0.5,
-          transform: `scale(${0.9 + progress * 0.2})`,
+          opacity: 0.35 + progress * 0.5,
+          transform: `scale(${0.9 + progress * 0.22})`,
         }}
       />
 
+      {/* Expanding Luminous Halo Rings */}
+      <div
+        className="absolute rounded-full pointer-events-none border border-[var(--theme-secondary)]/50 -z-10 animate-aura-ring"
+        style={{
+          width: `${170 * progress}px`,
+          height: `${170 * progress}px`,
+        }}
+      />
+      <div
+        className="absolute rounded-full pointer-events-none border border-[var(--theme-primary)]/30 -z-10 animate-aura-ring"
+        style={{
+          width: `${195 * progress}px`,
+          height: `${195 * progress}px`,
+          animationDelay: '1.9s',
+        }}
+      />
+
+      {/* Ambient Floating Golden Pollen & Shimmer Particles */}
+      {ambientFireflies.map((f) => (
+        <span
+          key={`firefly-${f.id}`}
+          className="absolute rounded-full pointer-events-none animate-firefly z-20"
+          style={{
+            left: f.left,
+            top: f.top,
+            width: `${f.size}px`,
+            height: `${f.size}px`,
+            backgroundColor: f.color,
+            boxShadow: `0 0 10px ${f.color}, 0 0 18px ${f.color}`,
+            animationDelay: f.delay,
+          }}
+        />
+      ))}
+
       <svg
-        className="w-full h-full drop-shadow-2xl overflow-visible animate-flower-breathe"
+        className={`w-full h-full drop-shadow-2xl overflow-visible animate-flower-breathe transition-transform duration-500 ${
+          pulseWave ? 'scale-108' : ''
+        }`}
         viewBox="0 0 320 350"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
@@ -427,7 +480,7 @@ export const GerberaDaisy: React.FC<GerberaDaisyProps> = ({
             }}
           >
             {/* Outer Pollen / Stamen Ring - Anchored inside flower center */}
-            <g>
+            <g className="animate-pollen-shimmer">
               <circle
                 cx="0"
                 cy="0"

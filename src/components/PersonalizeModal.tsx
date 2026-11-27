@@ -70,7 +70,7 @@ export const PersonalizeModal: React.FC<PersonalizeModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold mb-1 text-stone-700">Texto Fecha Aniversario:</label>
+            <label className="block text-xs font-semibold mb-1 text-stone-700">Texto Fecha de la Cita:</label>
             <input
               type="text"
               value={formData.anniversaryDisplay}
