@@ -436,8 +436,52 @@ export async function generateTicketImageBlob(
   return { blob, dataUrl };
 }
 
+/**
+ * Triggers automatic download of the Ticket PNG image directly to the user's device (mobile or desktop).
+ */
+export async function downloadTicketImageToDevice(
+  booking: Dec10BookingCache,
+  existingBlob?: Blob | null,
+  existingDataUrl?: string
+): Promise<string> {
+  if (typeof document === 'undefined') return '';
+
+  let blob = existingBlob;
+  let dataUrl = existingDataUrl || '';
+
+  if (!blob && !dataUrl) {
+    const generated = await generateTicketImageBlob(booking);
+    blob = generated.blob;
+    dataUrl = generated.dataUrl;
+  }
+
+  const fileName = `Ticket_Cumpleanos_${getTicketFolio(booking)}.png`;
+
+  try {
+    // Prefer ObjectURL from Blob for reliable mobile & desktop browser downloads
+    const downloadUrl = blob ? URL.createObjectURL(blob) : dataUrl;
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.download = fileName;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    if (blob && downloadUrl.startsWith('blob:')) {
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 5000);
+    }
+  } catch {
+    // Fallback
+  }
+
+  return dataUrl;
+}
+
 export async function sendBookingEmails(
-  booking: Dec10BookingCache
+  booking: Dec10BookingCache,
+  preGeneratedBlob?: Blob | null,
+  preGeneratedDataUrl?: string
 ): Promise<{ ok: boolean; message: string; ticketDataUrl?: string }> {
   const primary = PRIMARY_RECIPIENT_EMAIL.trim();
   const secondary = (
@@ -452,9 +496,14 @@ export async function sendBookingEmails(
     ? `Confirmacion de cita 10 de Diciembre - Paquete Consentida (${folio})`
     : `Confirmacion de cita 10 de Diciembre - Velada en ${booking.restaurantPlace} (${folio})`;
 
-  // Generate exact visual PNG image of the Ticket as shown on the page
-  const { blob: ticketBlob, dataUrl: ticketDataUrl } =
-    await generateTicketImageBlob(booking);
+  let ticketBlob = preGeneratedBlob;
+  let ticketDataUrl = preGeneratedDataUrl;
+
+  if (!ticketBlob) {
+    const generated = await generateTicketImageBlob(booking);
+    ticketBlob = generated.blob;
+    ticketDataUrl = generated.dataUrl;
+  }
 
   // Clean, conversational fields using _template = 'table' (least spammy template in FormSubmit)
   const fields: Record<string, string> = {
@@ -497,7 +546,6 @@ export async function sendBookingEmails(
       const formData = new FormData();
       Object.entries(fields).forEach(([k, v]) => formData.append(k, v));
 
-      // Attach the actual PNG image of the Ticket so it displays inside the email!
       if (ticketBlob) {
         formData.append(
           'attachment',
@@ -552,7 +600,7 @@ export async function sendBookingEmails(
     ok: sentPrimary,
     ticketDataUrl,
     message: sentPrimary
-      ? '¡Tu Ticket de Cumpleaños ha sido confirmado y enviado con su imagen!'
-      : '¡Tu Ticket de Cumpleaños quedó guardado y confirmado!',
+      ? '¡Tu Ticket de Cumpleaños se descargó en tu dispositivo y fue confirmado!'
+      : '¡Tu Ticket de Cumpleaños se descargó en tu dispositivo!',
   };
 }

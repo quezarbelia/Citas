@@ -41,6 +41,7 @@ import {
   sendBookingEmails,
   getTicketFolio,
   generateTicketImageBlob,
+  downloadTicketImageToDevice,
 } from '../utils/emailService';
 
 interface Cita10DiciembrePageProps {
@@ -262,7 +263,12 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
-    const res = await sendBookingEmails(updated);
+    // 1. Generate high-res Ticket PNG and automatically download it to the user's device immediately!
+    const { blob, dataUrl } = await generateTicketImageBlob(updated);
+    await downloadTicketImageToDevice(updated, blob, dataUrl);
+
+    // 2. Send the email with the attached Ticket PNG image in the background
+    const res = await sendBookingEmails(updated, blob, dataUrl);
     updateBooking({
       packageType: activePkg,
       confirmed: true,
@@ -271,14 +277,7 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
   };
 
   const handleDownloadTicketPng = async () => {
-    const { dataUrl } = await generateTicketImageBlob(booking);
-    if (!dataUrl) return;
-    const link = document.createElement('a');
-    link.href = dataUrl;
-    link.download = `Ticket_Cumpleanos_${getTicketFolio(booking)}.png`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    await downloadTicketImageToDevice(booking);
   };
 
   const ticketFolio = getTicketFolio(booking);
