@@ -1,10 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Lock,
-  Unlock,
   ArrowLeft,
   Palette,
-  Gift,
   Sparkles,
   Clock,
   Heart,
@@ -16,7 +14,6 @@ import {
   SkipForward,
   Download,
   Volume2,
-  FlaskConical,
   PartyPopper,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -61,14 +58,9 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
   onOpenColorPalette,
   onNavigateDay,
 }) => {
-  const [isTimeUnlocked, setIsTimeUnlocked] = useState<boolean>(() => {
+  const [isUnlocked, setIsUnlocked] = useState<boolean>(() => {
     return Date.now() >= getDec10UnlockDate().getTime();
   });
-
-  // Test button state so user can preview the 12:00 reveal anytime
-  const [testPreviewUnlocked, setTestPreviewUnlocked] = useState<boolean>(false);
-
-  const isUnlocked = isTimeUnlocked || testPreviewUnlocked;
 
   const [timeLeft, setTimeLeft] = useState({
     days: '00',
@@ -137,7 +129,7 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
     }, 620);
   };
 
-  // Countdown tick
+  // High-precision countdown tick (checks every 500ms so it unlocks right at 12:00:00 AM)
   useEffect(() => {
     const targetTime = getDec10UnlockDate().getTime();
 
@@ -146,7 +138,7 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
       const diff = targetTime - now;
 
       if (diff <= 0) {
-        setIsTimeUnlocked(true);
+        setIsUnlocked(true);
         setTimeLeft({ days: '00', hours: '00', minutes: '00', seconds: '00' });
 
         if (!confettiFiredRef.current) {
@@ -172,25 +164,9 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
     };
 
     updateCountdown();
-    const timer = setInterval(updateCountdown, 1000);
+    const timer = setInterval(updateCountdown, 500);
     return () => clearInterval(timer);
   }, []);
-
-  // Pause audio if user toggles back to locked countdown in test mode
-  useEffect(() => {
-    if (!isUnlocked && audioRef.current) {
-      audioRef.current.pause();
-      setIsPlaying(false);
-    }
-  }, [isUnlocked]);
-
-  const handleToggleTestMode = () => {
-    const next = !testPreviewUnlocked;
-    setTestPreviewUnlocked(next);
-    if (next) {
-      fireBirthdayFireworks();
-    }
-  };
 
   const handleTogglePlay = () => {
     const audio = audioRef.current;
@@ -260,34 +236,13 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              {/* TEST BUTTON TO PREVIEW THE 12:00 UNLOCKED REVEAL */}
-              {!isTimeUnlocked && (
-                <button
-                  type="button"
-                  onClick={handleToggleTestMode}
-                  className={`px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 border-2 shadow-xs transition active:scale-95 cursor-pointer touch-manipulation ${
-                    testPreviewUnlocked
-                      ? 'bg-[#E9C46A] text-[#2E1A1E] border-[var(--theme-primary)]'
-                      : 'bg-[#FFFDF9] text-[var(--theme-primary)] border-[var(--theme-primary)] hover:bg-[var(--theme-surface)]'
-                  }`}
-                  title="Botón de prueba para ver la vista liberada de las 12:00"
-                >
-                  <FlaskConical className="w-3.5 h-3.5" />
-                  <span>
-                    {testPreviewUnlocked ? 'Ver contador' : 'Probar 12:00'}
-                  </span>
-                </button>
-              )}
-
-              <button
-                onClick={onOpenColorPalette}
-                className="w-9 h-9 rounded-full bg-[var(--theme-primary)] text-[#FFFDF9] flex items-center justify-center transition shadow-xs active:scale-90 cursor-pointer touch-manipulation"
-                title="Personalizar Paleta de Colores"
-              >
-                <Palette className="w-4 h-4" />
-              </button>
-            </div>
+            <button
+              onClick={onOpenColorPalette}
+              className="w-9 h-9 rounded-full bg-[var(--theme-primary)] text-[#FFFDF9] flex items-center justify-center transition shadow-xs active:scale-90 cursor-pointer touch-manipulation"
+              title="Personalizar Paleta de Colores"
+            >
+              <Palette className="w-4 h-4" />
+            </button>
           </div>
 
           {/* Day-by-Day Switcher Strip (10, 11, 12, 13) */}
@@ -425,18 +380,6 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                   ))}
                 </div>
 
-                {/* Quick Preview Test CTA inside the card */}
-                <div className="pt-2">
-                  <button
-                    type="button"
-                    onClick={handleToggleTestMode}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FAF5EC] hover:bg-[var(--theme-surface)] text-[var(--theme-primary)] border border-dashed border-[var(--theme-primary)] text-xs font-bold transition active:scale-95 cursor-pointer"
-                  >
-                    <FlaskConical className="w-3.5 h-3.5" />
-                    <span>Botón de prueba: Simular las 12:00 ✨</span>
-                  </button>
-                </div>
-
                 {/* Quick Link to Day 1 (Viernes 11) & Calendar */}
                 <div className="pt-4 border-t border-[#E6D7C8] flex flex-col sm:flex-row items-center justify-between gap-3">
                   <button
@@ -521,36 +464,34 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
 
                 {/* Top Festive Pennant Flags / Bunting Garland */}
                 <div className="absolute top-0 left-0 right-0 flex justify-between px-4 opacity-90 pointer-events-none">
-                  {['#E9C46A', '#F1B5B8', '#FFFDF9', '#E9C46A', '#F1B5B8', '#FFFDF9', '#E9C46A'].map(
-                    (flagColor, idx) => (
-                      <motion.div
-                        key={idx}
-                        animate={{ rotate: [-4, 4, -4] }}
-                        transition={{
-                          duration: 2.6 + idx * 0.15,
-                          repeat: Infinity,
-                          ease: 'easeInOut',
-                        }}
-                        style={{
-                          width: 0,
-                          height: 0,
-                          borderLeft: '14px solid transparent',
-                          borderRight: '14px solid transparent',
-                          borderTop: `22px solid ${flagColor}`,
-                          transformOrigin: 'top center',
-                        }}
-                      />
-                    )
-                  )}
+                  {[
+                    '#E9C46A',
+                    '#F1B5B8',
+                    '#FFFDF9',
+                    '#E9C46A',
+                    '#F1B5B8',
+                    '#FFFDF9',
+                    '#E9C46A',
+                  ].map((flagColor, idx) => (
+                    <motion.div
+                      key={idx}
+                      animate={{ rotate: [-4, 4, -4] }}
+                      transition={{
+                        duration: 2.6 + idx * 0.15,
+                        repeat: Infinity,
+                        ease: 'easeInOut',
+                      }}
+                      style={{
+                        width: 0,
+                        height: 0,
+                        borderLeft: '14px solid transparent',
+                        borderRight: '14px solid transparent',
+                        borderTop: `22px solid ${flagColor}`,
+                        transformOrigin: 'top center',
+                      }}
+                    />
+                  ))}
                 </div>
-
-                {/* Test Preview Mode Pill (if viewing early via test button) */}
-                {testPreviewUnlocked && !isTimeUnlocked && (
-                  <div className="relative z-20 mb-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/30 backdrop-blur-xs border border-[#E9C46A]/60 text-[10.5px] font-bold text-[#E9C46A]">
-                    <FlaskConical className="w-3 h-3" />
-                    <span>Vista previa de prueba (se libera a las 12:00)</span>
-                  </div>
-                )}
 
                 {/* 1. CARTEL DE "Feliz cumpleaños💗" */}
                 <motion.div
@@ -572,7 +513,6 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                   className="relative z-20 mx-auto max-w-md mt-2"
                 >
                   <div className="relative inline-block w-full px-6 py-4 sm:px-8 sm:py-5 rounded-[1.8rem] bg-[#FAF5EC] text-[var(--theme-primary)] border-4 border-[#E9C46A] shadow-[0_12px_30px_rgba(0,0,0,0.28)]">
-                    {/* Corner decorative pins */}
                     <span className="absolute top-2.5 left-3 w-2.5 h-2.5 rounded-full bg-[#E9C46A] border border-[var(--theme-primary)]" />
                     <span className="absolute top-2.5 right-3 w-2.5 h-2.5 rounded-full bg-[#E9C46A] border border-[var(--theme-primary)]" />
 
@@ -590,7 +530,7 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                   </div>
                 </motion.div>
 
-                {/* 2. UN 21 EN GRANDE CON MUCHAS ANIMACIONES (Toca para lanzar confeti) */}
+                {/* 2. UN 21 EN GRANDE CON MUCHAS ANIMACIONES */}
                 <div className="relative z-20 mt-6 sm:mt-8 flex flex-col items-center justify-center">
                   <motion.button
                     type="button"
@@ -619,7 +559,6 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                     className="relative cursor-pointer select-none focus:outline-none group"
                     title="¡Toca el 21 para lanzar más confeti!"
                   >
-                    {/* Orbiting Sparkles around the Giant 21 */}
                     <motion.span
                       animate={{ rotate: 360 }}
                       transition={{
@@ -630,14 +569,20 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                       className="absolute -inset-6 rounded-full border-2 border-dashed border-[#E9C46A]/45 pointer-events-none"
                     />
                     <motion.span
-                      animate={{ scale: [0.8, 1.35, 0.8], opacity: [0.6, 1, 0.6] }}
+                      animate={{
+                        scale: [0.8, 1.35, 0.8],
+                        opacity: [0.6, 1, 0.6],
+                      }}
                       transition={{ duration: 2, repeat: Infinity }}
                       className="absolute -top-3 -left-6 text-2xl sm:text-3xl pointer-events-none"
                     >
                       ✨
                     </motion.span>
                     <motion.span
-                      animate={{ scale: [1.2, 0.8, 1.2], opacity: [1, 0.6, 1] }}
+                      animate={{
+                        scale: [1.2, 0.8, 1.2],
+                        opacity: [1, 0.6, 1],
+                      }}
                       transition={{ duration: 2.3, repeat: Infinity }}
                       className="absolute -top-2 -right-7 text-2xl sm:text-3xl pointer-events-none"
                     >
@@ -695,12 +640,15 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                   className="flex flex-col items-center"
                 >
                   <div className="relative flex items-center justify-center my-2">
-                    {/* Animated Spinning Vinyl Record peeking from the right */}
                     <motion.div
                       animate={{
                         x: isPlaying ? 46 : 22,
                       }}
-                      transition={{ type: 'spring', stiffness: 110, damping: 16 }}
+                      transition={{
+                        type: 'spring',
+                        stiffness: 110,
+                        damping: 16,
+                      }}
                       className="absolute w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-gradient-to-tr from-[#1B1114] via-[#3A2229] to-[#120A0C] border-4 border-[#E9C46A]/60 shadow-xl flex items-center justify-center"
                     >
                       <div
@@ -708,7 +656,6 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                           isPlaying ? 'animate-vinyl-spin' : ''
                         }`}
                       >
-                        {/* Vinyl Grooves */}
                         <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-full border border-white/10 flex items-center justify-center">
                           <div className="w-28 h-28 sm:w-34 sm:h-34 rounded-full border border-white/10 flex items-center justify-center">
                             <div className="w-16 h-16 rounded-full bg-[var(--theme-primary)] border-2 border-[#E9C46A] flex items-center justify-center text-[#E9C46A] font-serif font-bold text-lg">
@@ -722,9 +669,7 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                     {/* Main Cover Image Card */}
                     <motion.div
                       animate={
-                        isPlaying
-                          ? { scale: [1, 1.025, 1] }
-                          : { scale: 1 }
+                        isPlaying ? { scale: [1, 1.025, 1] } : { scale: 1 }
                       }
                       transition={{
                         duration: 2.2,
@@ -745,7 +690,6 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
 
-                      {/* Subtle Play Overlay Pill */}
                       <div className="absolute bottom-3 right-3 w-11 h-11 rounded-full bg-[var(--theme-primary)]/90 text-[#FFFDF9] border-2 border-[#E9C46A] shadow-lg flex items-center justify-center group-hover:scale-110 transition">
                         {isPlaying ? (
                           <Pause className="w-5 h-5 fill-current" />
@@ -764,7 +708,6 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                   transition={{ delay: 0.4, duration: 0.55 }}
                   className="rounded-3xl bg-[#FAF5EC] border-2 border-[var(--theme-secondary)] p-4 sm:p-5 shadow-md space-y-4"
                 >
-                  {/* Song Title + Animated Soundwave Equalizer */}
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-10 h-10 rounded-2xl bg-[var(--theme-primary)] text-[#E9C46A] flex items-center justify-center shrink-0 shadow-xs">
@@ -780,7 +723,6 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                       </div>
                     </div>
 
-                    {/* Dancing Audio Equalizer Bars + Heart Button */}
                     <div className="flex items-center gap-2.5 shrink-0">
                       <div className="flex items-end gap-1 h-5">
                         {[0.5, 1, 0.7, 0.9, 0.6].map((h, i) => (
@@ -834,7 +776,7 @@ export const Cita10DiciembrePage: React.FC<Cita10DiciembrePageProps> = ({
                     </div>
                   </div>
 
-                  {/* Hidden HTML5 Audio Element */}
+                  {/* HTML5 Audio Element */}
                   <audio
                     ref={audioRef}
                     src={BIRTHDAY_AUDIO_SRC}

@@ -198,14 +198,14 @@ export default function App() {
       {(activeRoute === 'dec-11' ||
         activeRoute === 'dec-12' ||
         activeRoute === 'dec-13') && (
-        <CitaDiciembreDiaPage
-          dayId={activeRoute}
-          coupleConfig={coupleConfig}
-          onBackToHero={handleBackToHero}
-          onOpenColorPalette={() => setIsPaletteOpen(true)}
-          onNavigateDay={(route) => navigateToRoute(route)}
-        />
-      )}
+          <CitaDiciembreDiaPage
+            dayId={activeRoute}
+            coupleConfig={coupleConfig}
+            onBackToHero={handleBackToHero}
+            onOpenColorPalette={() => setIsPaletteOpen(true)}
+            onNavigateDay={(route) => navigateToRoute(route)}
+          />
+        )}
 
       {/* 5. MODALS */}
       <MemoryModal
