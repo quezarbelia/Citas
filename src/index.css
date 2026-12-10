@@ -210,3 +210,33 @@
 .animate-fade-in-slide {
   animation: fadeInSlide 0.4s ease-out forwards;
 }
+
+/* Shimmer shine effect for giant birthday 21 */
+@keyframes goldShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+.animate-gold-shimmer {
+  background-size: 220% 220%;
+  animation: goldShimmer 4s ease-in-out infinite;
+}
+
+/* Slow vinyl spin */
+@keyframes vinylSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.animate-vinyl-spin {
+  animation: vinylSpin 7s linear infinite;
+}

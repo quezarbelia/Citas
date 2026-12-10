@@ -9,6 +9,7 @@ const LOCAL_DRIVE_MAP: Record<string, string> = {
   '1-FIaLW4STgEqkBZ09yQELVDFils2OqdP': '/memories/memory-3.jpg',
   '1d_INg2kiWzGkbmJPH5aXVcsA5XmhnwOe': '/memories/memory-4.jpg',
   '1-D03ilS945KWmd-JTWYIh0RZGWb3cxjY': '/cover-una-gerbera.jpg',
+  '1yU7Jd3xOjKkpcCSPuOI_qK32vA9YmHWe': '/cover-cumple-21.jpg',
 };
 
 export function getOptimizedImageUrl(url?: string): string {
