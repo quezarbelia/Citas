@@ -11,25 +11,36 @@ import {
   ChecklistItem,
   ThemePalette,
   SpecialDatePageInfo,
+  AppRouteId,
 } from './types';
 import { romanticAudio } from './utils/audioSynth';
 import { defaultTheme, applyThemeToDocument } from './utils/theme';
 import { HeroScreen } from './components/HeroScreen';
 import { Cita14SeptiembrePage } from './pages/Cita14SeptiembrePage';
 import { Cita10DiciembrePage } from './pages/Cita10DiciembrePage';
+import { CitaDiciembreDiaPage } from './pages/CitaDiciembreDiaPage';
 import { MemoryModal } from './components/MemoryModal';
 import { PersonalizeModal } from './components/PersonalizeModal';
 import { ColorPaletteModal } from './components/ColorPaletteModal';
 import { FloatingPetals } from './components/FloatingPetals';
 
+const VALID_ROUTES: AppRouteId[] = [
+  'hero',
+  'sept-14',
+  'dec-10',
+  'dec-11',
+  'dec-12',
+  'dec-13',
+];
+
 export default function App() {
-  // Active route persisted in sessionStorage/localStorage cache so refreshing stays on the current experience
-  const [activeRoute, setActiveRoute] = useState<'hero' | 'sept-14' | 'dec-10'>(
-    () => {
-      const saved = sessionStorage.getItem('nuestra_historia_active_route');
-      return saved === 'sept-14' || saved === 'dec-10' ? saved : 'hero';
-    }
-  );
+  // Active route persisted in sessionStorage so refreshing stays on the current day
+  const [activeRoute, setActiveRoute] = useState<AppRouteId>(() => {
+    const saved = sessionStorage.getItem('nuestra_historia_active_route');
+    return VALID_ROUTES.includes(saved as AppRouteId)
+      ? (saved as AppRouteId)
+      : 'hero';
+  });
 
   // Color Palette state persisted in localStorage cache
   const [themePalette, setThemePalette] = useState<ThemePalette>(() => {
@@ -102,16 +113,18 @@ export default function App() {
     romanticAudio.toggle();
   };
 
-  const handleSelectDateRoute = (dateInfo: SpecialDatePageInfo) => {
-    setActiveRoute(dateInfo.routeId);
-    sessionStorage.setItem('nuestra_historia_active_route', dateInfo.routeId);
+  const navigateToRoute = (route: AppRouteId) => {
+    setActiveRoute(route);
+    sessionStorage.setItem('nuestra_historia_active_route', route);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleSelectDateRoute = (dateInfo: SpecialDatePageInfo) => {
+    navigateToRoute(dateInfo.routeId);
+  };
+
   const handleBackToHero = () => {
-    setActiveRoute('hero');
-    sessionStorage.setItem('nuestra_historia_active_route', 'hero');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateToRoute('hero');
   };
 
   const handleToggleChecklist = (id: string) => {
@@ -171,16 +184,30 @@ export default function App() {
         />
       )}
 
-      {/* 3. DECEMBER 10 DATE PAGE (Cita 10 de Diciembre - Paquete Consentida vs Velada) */}
+      {/* 3. DECEMBER 10 PAGE (Cuenta regresiva hacia las 12:00 del 10 de Diciembre) */}
       {activeRoute === 'dec-10' && (
         <Cita10DiciembrePage
           coupleConfig={coupleConfig}
           onBackToHero={handleBackToHero}
           onOpenColorPalette={() => setIsPaletteOpen(true)}
+          onNavigateDay={(route) => navigateToRoute(route)}
         />
       )}
 
-      {/* 4. MODALS */}
+      {/* 4. DECEMBER 11, 12 & 13 INDIVIDUAL DAY PAGES */}
+      {(activeRoute === 'dec-11' ||
+        activeRoute === 'dec-12' ||
+        activeRoute === 'dec-13') && (
+        <CitaDiciembreDiaPage
+          dayId={activeRoute}
+          coupleConfig={coupleConfig}
+          onBackToHero={handleBackToHero}
+          onOpenColorPalette={() => setIsPaletteOpen(true)}
+          onNavigateDay={(route) => navigateToRoute(route)}
+        />
+      )}
+
+      {/* 5. MODALS */}
       <MemoryModal
         memory={selectedMemory}
         onClose={() => setSelectedMemory(null)}

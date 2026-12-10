@@ -56,16 +56,26 @@ export interface CoupleConfig {
   songAudioSrc?: string;
 }
 
+export type AppRouteId =
+  | 'hero'
+  | 'sept-14'
+  | 'dec-10'
+  | 'dec-11'
+  | 'dec-12'
+  | 'dec-13';
+
 export interface SpecialDatePageInfo {
-  dateKey: string; // Format: "YYYY-MM-DD" or "MM-DD"
+  dateKey: string; // Format: "MM-DD"
   day: number;
   month: number; // 0-11 (8 = Septiembre, 11 = Diciembre)
   year: number;
   title: string;
   displayDate: string;
   badgeText: string;
+  calendarShortLabel: string;
+  calendarEmoji: string;
   shortDescription: string;
-  routeId: 'sept-14' | 'dec-10';
+  routeId: Exclude<AppRouteId, 'hero'>;
 }
 
 export type Dec10PackageType = 'consentida' | 'cena';

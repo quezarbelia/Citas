@@ -7,9 +7,11 @@ import {
   ChevronRight,
   CalendarHeart,
   Heart,
-  CheckCircle2,
   Compass,
   Gift,
+  Lock,
+  Unlock,
+  Clock,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { GerberaDaisy } from './GerberaDaisy';
@@ -24,8 +26,8 @@ import { CoupleConfig, SpecialDatePageInfo } from '../types';
 import {
   specialDatesCatalog,
   getNextOrClosestSpecialDate,
+  getDec10UnlockDate,
 } from '../data/storyData';
-import { loadDec10BookingCache } from '../utils/emailService';
 
 interface HeroScreenProps {
   coupleConfig?: CoupleConfig;
@@ -61,6 +63,17 @@ export const HeroScreen: React.FC<HeroScreenProps> = ({
   const [bloomProgress, setBloomProgress] = useState(0.25);
   const [isOpeningCinematic, setIsOpeningCinematic] = useState(false);
 
+  // Live countdown to December 10 at 12:00 AM
+  const [dec10Unlocked, setDec10Unlocked] = useState<boolean>(
+    () => Date.now() >= getDec10UnlockDate().getTime()
+  );
+  const [dec10Countdown, setDec10Countdown] = useState({
+    days: '00',
+    hours: '00',
+    minutes: '00',
+    seconds: '00',
+  });
+
   // Calendar defaults to the featured next date's month & year (Diciembre 2026 -> 10 de Diciembre)
   const [currentYear, setCurrentYear] = useState<number>(featuredNextDate.year);
   const [currentMonth, setCurrentMonth] = useState<number>(
@@ -72,13 +85,43 @@ export const HeroScreen: React.FC<HeroScreenProps> = ({
   const [selectedDateInfo, setSelectedDateInfo] =
     useState<SpecialDatePageInfo | null>(featuredNextDate);
 
-  const cachedBooking = loadDec10BookingCache();
-
   useEffect(() => {
     const timer = setTimeout(() => {
       setBloomProgress(1.0);
     }, 250);
     return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const targetTime = getDec10UnlockDate().getTime();
+    const tick = () => {
+      const diff = targetTime - Date.now();
+      if (diff <= 0) {
+        setDec10Unlocked(true);
+        setDec10Countdown({
+          days: '00',
+          hours: '00',
+          minutes: '00',
+          seconds: '00',
+        });
+        return;
+      }
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor(
+        (diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
+      );
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+      setDec10Countdown({
+        days: String(days).padStart(2, '0'),
+        hours: String(hours).padStart(2, '0'),
+        minutes: String(minutes).padStart(2, '0'),
+        seconds: String(seconds).padStart(2, '0'),
+      });
+    };
+    tick();
+    const interval = setInterval(tick, 1000);
+    return () => clearInterval(interval);
   }, []);
 
   const handleFlowerTap = () => {
@@ -184,6 +227,8 @@ export const HeroScreen: React.FC<HeroScreenProps> = ({
     }
   };
 
+  const decDates = specialDatesCatalog.filter((sd) => sd.month === 11);
+
   return (
     <div
       id="hero-entry-container"
@@ -284,10 +329,12 @@ export const HeroScreen: React.FC<HeroScreenProps> = ({
                   />
 
                   <p className="text-xs sm:text-sm text-[#F7EAE4]/90 leading-relaxed">
-                    Para celebrar tu cumpleaños este{' '}
-                    <strong className="text-[#E9C46A]">10 de Diciembre</strong>,
-                    preparé una experiencia especial donde tú eliges cómo
-                    quieres que te consienta.
+                    Tu semana de cumpleaños ya está separada día por día: el{' '}
+                    <strong className="text-[#E9C46A]">10 de Diciembre</strong>{' '}
+                    se libera a las 12:00, y luego te esperan tu{' '}
+                    <strong>Masaje Descontracturante</strong>,{' '}
+                    <strong>Manicure</strong> y{' '}
+                    <strong>Salida al Jacuzzi</strong>.
                   </p>
 
                   {/* Single Primary CTA for the Next Date */}
@@ -297,8 +344,16 @@ export const HeroScreen: React.FC<HeroScreenProps> = ({
                       onClick={() => triggerNavigateToDate(featuredNextDate)}
                       className="px-5 py-2.5 rounded-full bg-[#E9C46A] hover:bg-[#f0ce77] text-[#2E1A1E] text-xs sm:text-sm font-bold shadow-md transition active:scale-95 cursor-pointer flex items-center gap-2"
                     >
-                      <Gift className="w-4 h-4" />
-                      <span>Abrir Cita • {featuredNextDate.displayDate}</span>
+                      {featuredNextDate.routeId === 'dec-10' && !dec10Unlocked ? (
+                        <Lock className="w-4 h-4" />
+                      ) : (
+                        <Gift className="w-4 h-4" />
+                      )}
+                      <span>
+                        {featuredNextDate.routeId === 'dec-10' && !dec10Unlocked
+                          ? 'Ver Contador • 10 de Diciembre'
+                          : `Abrir • ${featuredNextDate.displayDate}`}
+                      </span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
@@ -306,7 +361,7 @@ export const HeroScreen: React.FC<HeroScreenProps> = ({
               </div>
             </div>
 
-            {/* SOFT CLAY ARCH FEATURE: ONLY THE NEXT UPCOMING DATE (OR CLOSEST) */}
+            {/* SOFT CLAY ARCH FEATURE: ONLY THE NEXT UPCOMING DATE (WITH LIVE COUNTDOWN FOR DEC 10) */}
             <div className="bg-[#FFFDF9] rounded-[2rem] p-5 sm:p-6 border-2 border-[#E6D7C8] shadow-md space-y-4">
               <div className="flex items-center justify-between">
                 <div>
@@ -322,7 +377,7 @@ export const HeroScreen: React.FC<HeroScreenProps> = ({
 
               <div
                 onClick={() => triggerNavigateToDate(featuredNextDate)}
-                className="group rounded-3xl p-5 border-2 transition-all cursor-pointer flex flex-col justify-between hover:-translate-y-0.5 hover:shadow-md"
+                className="group rounded-3xl p-5 border-2 transition-all cursor-pointer flex flex-col justify-between gap-4 hover:-translate-y-0.5 hover:shadow-md"
                 style={{
                   backgroundColor: 'var(--theme-surface, #F7EAE4)',
                   borderColor: 'var(--theme-primary, #682832)',
@@ -337,7 +392,15 @@ export const HeroScreen: React.FC<HeroScreenProps> = ({
                           backgroundColor: 'var(--theme-primary, #682832)',
                         }}
                       >
-                        <Gift className="w-3 h-3" />
+                        {featuredNextDate.routeId === 'dec-10' ? (
+                          dec10Unlocked ? (
+                            <Unlock className="w-3 h-3 text-[#E9C46A]" />
+                          ) : (
+                            <Lock className="w-3 h-3 text-[#E9C46A]" />
+                          )
+                        ) : (
+                          <Gift className="w-3 h-3" />
+                        )}
                         {featuredNextDate.badgeText}
                       </span>
                       <span className="text-xs font-bold text-[var(--theme-primary)]">
@@ -351,33 +414,43 @@ export const HeroScreen: React.FC<HeroScreenProps> = ({
                     <p className="text-xs text-stone-600 leading-relaxed max-w-lg">
                       {featuredNextDate.shortDescription}
                     </p>
-
-                    {featuredNextDate.routeId === 'dec-10' &&
-                      cachedBooking.confirmed && (
-                        <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white border border-[var(--theme-primary)] text-xs font-bold text-[var(--theme-primary)] shadow-2xs">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                          <span>
-                            Ticket Confirmado:{' '}
-                            {cachedBooking.packageType === 'consentida'
-                              ? `Paquete Consentida (${cachedBooking.spaTreatment})`
-                              : `Paquete Velada (${cachedBooking.restaurantPlace})`}
-                          </span>
-                        </div>
-                      )}
                   </div>
 
                   <div className="shrink-0 flex items-center gap-2 self-end sm:self-center">
                     <Sunflower className="w-8 h-8" />
                     <span className="px-4 py-2.5 rounded-2xl bg-[var(--theme-primary)] text-[#FFFDF9] text-xs font-bold flex items-center gap-1.5 shadow-sm group-hover:translate-x-0.5 transition">
                       <span>
-                        {cachedBooking.confirmed
-                          ? 'Ver mi Ticket'
-                          : 'Elegir mi regalo'}
+                        {featuredNextDate.routeId === 'dec-10' && !dec10Unlocked
+                          ? 'Ver contador'
+                          : 'Abrir cita'}
                       </span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </span>
                   </div>
                 </div>
+
+                {/* Live Mini-Countdown Strip when Dec 10 is still waiting for 12:00 */}
+                {featuredNextDate.routeId === 'dec-10' && !dec10Unlocked && (
+                  <div className="pt-3 border-t border-[var(--theme-primary)]/15 flex flex-col xs:flex-row items-center justify-between gap-2.5">
+                    <span className="text-[11px] font-bold text-[var(--theme-primary)] flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>Se libera a las 12:00 en punto:</span>
+                    </span>
+                    <div className="flex items-center gap-1.5 font-mono text-xs font-bold">
+                      <span className="px-2 py-1 rounded-lg bg-white border border-[var(--theme-secondary)] text-[var(--theme-primary)]">
+                        {dec10Countdown.hours}h
+                      </span>
+                      <span className="text-[var(--theme-primary)]">:</span>
+                      <span className="px-2 py-1 rounded-lg bg-white border border-[var(--theme-secondary)] text-[var(--theme-primary)]">
+                        {dec10Countdown.minutes}m
+                      </span>
+                      <span className="text-[var(--theme-primary)]">:</span>
+                      <span className="px-2 py-1 rounded-lg bg-white border border-[var(--theme-secondary)] text-[var(--theme-primary)]">
+                        {dec10Countdown.seconds}s
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -399,7 +472,7 @@ export const HeroScreen: React.FC<HeroScreenProps> = ({
               </div>
 
               <div>
-                {/* Header & Next Date Shortcut */}
+                {/* Header & Day Shortcuts (10, 11, 12, 13) */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-stone-200/80">
                   <div className="flex items-center gap-1.5">
                     <CalendarHeart className="w-4 h-4 text-[var(--theme-primary)]" />
@@ -408,17 +481,26 @@ export const HeroScreen: React.FC<HeroScreenProps> = ({
                     </span>
                   </div>
 
-                  <button
-                    onClick={() => handleJumpToSpecialDate(featuredNextDate)}
-                    className="px-3 py-1 rounded-full text-[10px] font-bold transition flex items-center gap-1 cursor-pointer bg-[var(--theme-primary)] text-white shadow-2xs"
-                  >
-                    <Heart className="w-2.5 h-2.5 fill-current text-[#E9C46A]" />
-                    <span>
-                      Próxima: {featuredNextDate.day}{' '}
-                      {MONTH_NAMES[featuredNextDate.month].slice(0, 3)} •{' '}
-                      {featuredNextDate.badgeText}
-                    </span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-1">
+                    {decDates.map((sd) => {
+                      const isActive =
+                        currentMonth === sd.month && selectedDay === sd.day;
+                      return (
+                        <button
+                          key={sd.dateKey}
+                          onClick={() => handleJumpToSpecialDate(sd)}
+                          className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold transition flex items-center gap-0.5 cursor-pointer border ${
+                            isActive
+                              ? 'bg-[var(--theme-primary)] text-white border-[var(--theme-primary)]'
+                              : 'bg-[var(--theme-surface)] text-[var(--theme-primary)] border-[var(--theme-secondary)] hover:opacity-90'
+                          }`}
+                        >
+                          <span>{sd.calendarEmoji}</span>
+                          <span>{sd.day}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* Year & Month Navigation Controls */}
@@ -475,7 +557,7 @@ export const HeroScreen: React.FC<HeroScreenProps> = ({
                   ))}
                 </div>
 
-                {/* Days Grid - ONLY marks the special date itself (e.g. Dec 10 "Feliz cumpleaños", NOT 11, 12, 13) */}
+                {/* Days Grid - Marks each confirmed day individually (10: Cumple, 11: Masaje, 12: Mani, 13: Jacuzzi) */}
                 <div className="grid grid-cols-7 gap-1 sm:gap-1.5 text-center text-xs">
                   {prevMonthTrailingDays.map((d) => (
                     <div
@@ -491,39 +573,43 @@ export const HeroScreen: React.FC<HeroScreenProps> = ({
                     const isSelected = selectedDay === day;
 
                     if (specialDate) {
-                      const isBirthdayDec10 =
-                        specialDate.month === 11 && specialDate.day === 10;
+                      const isDec10 = specialDate.routeId === 'dec-10';
+                      const isDec12 = specialDate.routeId === 'dec-12';
                       return (
                         <button
                           key={day}
                           type="button"
                           onClick={() => handleDayClick(day)}
-                          className={`relative p-1.5 sm:p-2 font-bold rounded-2xl flex flex-col items-center justify-center shadow-md transition-all cursor-pointer touch-manipulation ${
+                          className={`relative p-1 sm:p-1.5 font-bold rounded-2xl flex flex-col items-center justify-center shadow-md transition-all cursor-pointer touch-manipulation ${
                             isSelected ? 'ring-2 scale-105' : 'hover:scale-105'
                           }`}
                           style={{
-                            backgroundColor: 'var(--theme-primary, #682832)',
+                            backgroundColor: isDec12
+                              ? '#48634E'
+                              : 'var(--theme-primary, #682832)',
                             color: '#FFFDF9',
-                            borderColor: '#E9C46A',
+                            borderColor: isDec10 ? '#E9C46A' : '#F1B5B8',
                             borderWidth: '2px',
                             borderStyle: 'solid',
                           }}
-                          title={`${specialDate.displayDate}: ${specialDate.badgeText}`}
+                          title={`${specialDate.displayDate}: ${specialDate.title}`}
                         >
                           <span className="absolute -top-1.5 -right-1 flex h-4 w-4">
-                            <span
-                              className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
-                              style={{ backgroundColor: '#E9C46A' }}
-                            />
+                            {isDec10 && (
+                              <span
+                                className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
+                                style={{ backgroundColor: '#E9C46A' }}
+                              />
+                            )}
                             <span className="relative inline-flex rounded-full h-4 w-4 items-center justify-center bg-[#E9C46A] text-[#2E1A1E] text-[8px] font-bold">
-                              {isBirthdayDec10 ? '🎂' : '♥'}
+                              {specialDate.calendarEmoji}
                             </span>
                           </span>
                           <span className="text-xs sm:text-sm font-bold leading-none">
                             {day}
                           </span>
-                          <span className="text-[6px] sm:text-[6.5px] leading-tight tracking-tighter uppercase font-bold mt-0.5 text-[#E9C46A] text-center">
-                            {isBirthdayDec10 ? 'Feliz Cumple' : 'Cita'}
+                          <span className="text-[6px] sm:text-[6.5px] leading-tight tracking-tighter uppercase font-bold mt-0.5 text-[#E9C46A] text-center truncate w-full">
+                            {specialDate.calendarShortLabel}
                           </span>
                         </button>
                       );
@@ -578,7 +664,8 @@ export const HeroScreen: React.FC<HeroScreenProps> = ({
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-[9.5px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[var(--theme-primary)] text-[#E9C46A]">
-                            🎂 {selectedDateInfo.badgeText}
+                            {selectedDateInfo.calendarEmoji}{' '}
+                            {selectedDateInfo.badgeText}
                           </span>
                           <span className="text-xs font-serif font-bold text-[#2E1A1E]">
                             {selectedDateInfo.displayDate}
@@ -598,29 +685,23 @@ export const HeroScreen: React.FC<HeroScreenProps> = ({
                         backgroundColor: 'var(--theme-primary, #682832)',
                       }}
                     >
-                      <span>
-                        Abrir {selectedDateInfo.badgeText} (
-                        {selectedDateInfo.displayDate})
-                      </span>
+                      <span>Abrir {selectedDateInfo.title}</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
                 ) : (
                   <div className="p-3 rounded-2xl bg-[#FAF5EC] border border-[#E6D7C8] text-center space-y-1.5">
                     <p className="text-xs text-stone-600 font-medium">
-                      Nuestra próxima cita es el{' '}
-                      <strong className="text-[var(--theme-primary)]">
-                        {featuredNextDate.displayDate} (
-                        {featuredNextDate.badgeText})
-                      </strong>
-                      .
+                      Toca un día marcado en diciembre (10, 11, 12 o 13) para
+                      abrir su detalle.
                     </p>
                     <button
                       type="button"
                       onClick={() => handleJumpToSpecialDate(featuredNextDate)}
-                      className="text-xs font-bold text-[var(--theme-primary)] underline cursor-pointer"
+                      className="text-xs font-bold text-[var(--theme-primary)] underline cursor-pointer inline-flex items-center gap-1"
                     >
-                      Ir al {featuredNextDate.displayDate}
+                      <Heart className="w-3 h-3 fill-current" />
+                      <span>Ir al {featuredNextDate.displayDate}</span>
                     </button>
                   </div>
                 )}
